@@ -19,6 +19,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.Kelompok4.wni.managers.PlayerDataManager;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.graphics.Color;
+import com.Kelompok4.wni.commands.GameInputHandler;
 
 import java.util.Locale;
 
@@ -34,6 +35,9 @@ public class GameScreen extends ScreenAdapter {
     private final OrthographicCamera camera;
     private final GlyphLayout layout;
     private final GameController controller;
+
+    // Mengelola input keyboard menggunakan Command Pattern.
+    private final GameInputHandler inputHandler;
 
     private ShapeRenderer shapeRenderer;
 
@@ -88,6 +92,12 @@ public class GameScreen extends ScreenAdapter {
             new Player(Gdx.graphics.getWidth())
         );
 
+        // Membuat pengelola input menggunakan Command Pattern.
+        inputHandler = new GameInputHandler(
+            controller,
+            controller.getPlayer()
+        );
+
         // Mengatur kamera.
         camera = new OrthographicCamera();
 
@@ -137,7 +147,7 @@ public class GameScreen extends ScreenAdapter {
     @Override
     public void render(float delta) {
 
-        if (handleInput()) {
+        if (handleInput(delta)) {
             return;
         }
 
@@ -204,52 +214,29 @@ public class GameScreen extends ScreenAdapter {
         }
     }
 
+    private boolean handleInput(float delta) {
 
-    private boolean handleInput() {
-
-        // Pause dan Resume.
-        if (Gdx.input.isKeyJustPressed(Input.Keys.P)) {
-
-            if (controller.getGameState() == GameState.PLAYING) {
-
-                controller.pause();
-
-            } else if (
-                controller.getGameState() == GameState.PAUSED
-            ) {
-
-                controller.resume();
-            }
-        }
-
-        // Restart ketika Game Over.
-        if (
-            controller.getGameState() == GameState.GAME_OVER
-                && Gdx.input.isKeyJustPressed(Input.Keys.R)
-        ) {
-
-            controller.reset();
-        }
+        // Menyerahkan input keyboard kepada GameInputHandler.
+        inputHandler.handleInput(delta);
 
         // Kembali ke Main Menu.
-        // Menyimpan progress sebelum kembali ke Main Menu.
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
 
-            // Menyimpan waktu permainan.
             saveProgress();
 
-            // Kembali ke Main Menu.
             game.setScreen(new MainMenuScreen(game));
 
             return true;
         }
 
+        // Menampilkan atau menyembunyikan hitbox.
         if (Gdx.input.isKeyJustPressed(Input.Keys.B)) {
             showHitboxes = !showHitboxes;
         }
 
         return false;
     }
+
 
     private void drawBackground(SpriteBatch batch) {
 

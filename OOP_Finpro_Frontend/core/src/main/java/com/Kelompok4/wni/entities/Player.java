@@ -1,7 +1,6 @@
 package com.Kelompok4.wni.entities;
 
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.MathUtils;
@@ -55,19 +54,33 @@ public class Player {
         return width * ASPECT_RATIO;
     }
 
-    public void update(float delta) {
-        if (Gdx.input.isKeyPressed(Input.Keys.A) ||
-            Gdx.input.isKeyPressed(Input.Keys.LEFT)) {
-            bounds.x -= speed * delta;
+
+    // Menggerakkan Player ke kiri.
+    public void moveLeft(float delta) {
+
+        if (delta <= 0f) {
+            return;
         }
 
-        if (Gdx.input.isKeyPressed(Input.Keys.D) ||
-            Gdx.input.isKeyPressed(Input.Keys.RIGHT)) {
-            bounds.x += speed * delta;
-        }
+        bounds.x -= speed * delta;
 
+        // Memastikan Player tidak keluar layar.
         clampToScreen();
     }
+
+    // Menggerakkan Player ke kanan.
+    public void moveRight(float delta) {
+
+        if (delta <= 0f) {
+            return;
+        }
+
+        bounds.x += speed * delta;
+
+        // Memastikan Player tidak keluar layar.
+        clampToScreen();
+    }
+
 
     // Menyesuaikan ukuran, kecepatan, dan batas gerak Player ketika ukuran layar berubah
     public void resize(float screenWidth, float screenHeight) {

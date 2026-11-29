@@ -29,8 +29,8 @@ public class GameController {
     // Jumlah objek yang muncul dalam satu gelombang
     private static final int OBJECTS_PER_WAVE = 3;
 
-    // Menyimpan kondisi permainan saat ini
-    private GameState gameState;
+    // Menyimpan perilaku state permainan saat ini.
+    private GameStateHandler currentState;
 
     // Menyimpan objek pemain
     private Player player;
@@ -57,8 +57,8 @@ public class GameController {
         elapsedTime = 0f;
         spawnTimer = 0f;
 
-        // Permainan dimulai dalam kondisi PLAYING
-        gameState = GameState.PLAYING;
+        // Memulai permainan menggunakan PlayingState.
+        currentState = new PlayingState();
 
         // Menghubungkan ObjectFactory
         this.objectFactory = objectFactory;
@@ -72,45 +72,62 @@ public class GameController {
         scoreManager = new ScoreManager();
     }
 
-
-    // Memperbarui kondisi permainan setiap frame
+    // Meneruskan proses update kepada state yang sedang aktif.
     public void update(
         float delta,
         float screenWidth,
         float screenHeight
     ) {
 
-        // Update hanya dilakukan ketika permainan sedang berjalan
-        if (gameState != GameState.PLAYING) {
-            return;
+        if (currentState != null) {
+            currentState.update(
+                this,
+                delta,
+                screenWidth,
+                screenHeight
+            );
         }
+    }
+
+    // Mengubah state permainan.
+    private void changeState(GameStateHandler newState) {
+
+        if (newState != null) {
+            currentState = newState;
+        }
+    }
+
+    // Menjalankan logika gameplay ketika state PLAYING aktif.
+    void updatePlaying(
+        float delta,
+        float screenWidth,
+        float screenHeight
+    ) {
 
         // Mengabaikan delta yang tidak valid.
         if (delta <= 0f) {
             return;
         }
+
         // Membatasi delta maksimal sebesar 0,05 detik.
-        // Mencegah objek bergerak terlalu jauh ketika terjadi lag.
         delta = Math.min(delta, 0.05f);
 
-        // Menghitung total waktu permainan
+        // Menghitung total waktu permainan.
         elapsedTime += delta;
 
-        // Menghitung tingkat kesulitan berdasarkan waktu bermain
-        // Level meningkat setiap 30 detik, maksimal level 4
+        // Menghitung tingkat kesulitan berdasarkan waktu bermain.
         float difficultyLevel = Math.min(
             elapsedTime / DIFFICULTY_STEP_SECONDS,
             4f
         );
 
-        // Menghitung interval spawn berdasarkan tingkat kesulitan
+        // Menghitung interval spawn berdasarkan kesulitan.
         float currentSpawnInterval = Math.max(
             MIN_SPAWN_INTERVAL,
             BASE_SPAWN_INTERVAL - (difficultyLevel * 0.2f)
         );
 
-        // Menambahkan waktu frame ke timer spawn.
-        // Timer dibatasi agar tidak menumpuk ketika terjadi frame drop.
+        // Menghitung waktu menuju spawn berikutnya.
         spawnTimer = Math.min(
             spawnTimer + delta,
             currentSpawnInterval
@@ -119,28 +136,21 @@ public class GameController {
         // Membuat maksimal satu gelombang objek dalam satu frame.
         if (spawnTimer >= currentSpawnInterval) {
 
-            // Membuat tiga objek muncul bersamaan.
             spawnWave(
                 screenWidth,
                 screenHeight,
                 difficultyLevel
             );
 
-            // Mengatur ulang timer agar tidak terjadi spawn beruntun.
             spawnTimer = 0f;
         }
 
-        // Memperbarui posisi pemain
-        if (player != null) {
-            player.update(delta);
-        }
-
-        // Memperbarui posisi seluruh objek yang sedang aktif
+        // Memperbarui seluruh objek yang sedang aktif.
         for (FallingObject object : fallingObjects) {
             object.update(delta);
         }
 
-        // Memeriksa tabrakan dan objek yang keluar layar
+        // Memeriksa tabrakan dan objek yang keluar layar.
         if (player != null) {
 
             collisionManager.checkCollisions(
@@ -150,20 +160,20 @@ public class GameController {
                 objectsToRecycle
             );
 
-            // Mengembalikan objek yang sudah tidak digunakan ke Object Pool
+            // Mengembalikan objek yang tidak digunakan ke Object Pool.
             for (FallingObject object : objectsToRecycle) {
                 objectFactory.freeObject(object);
             }
 
-            // Mengosongkan daftar objek yang sudah didaur ulang
             objectsToRecycle.clear();
         }
 
-        // Memeriksa apakah saldo sudah mencapai nol atau kurang
+        // Berpindah ke GameOverState ketika saldo habis.
         if (scoreManager.isGameOver()) {
-            gameState = GameState.GAME_OVER;
+            changeState(new GameOverState());
         }
     }
+
 
 
     // Membuat beberapa objek muncul secara bersamaan
@@ -251,45 +261,41 @@ public class GameController {
         int savedScore
     ) {
 
-        // Mengembalikan data melalui ScoreManager.
         scoreManager.restoreProgress(
             savedBalance,
             savedScore
         );
 
-        // Memastikan status permainan sesuai saldo.
         if (scoreManager.isGameOver()) {
-            gameState = GameState.GAME_OVER;
+            changeState(new GameOverState());
         } else {
-            gameState = GameState.PLAYING;
+            changeState(new PlayingState());
         }
     }
 
-
     // Mengambil kondisi permainan
     public GameState getGameState() {
-        return gameState;
+        return currentState.getState();
     }
 
     // Memeriksa apakah permainan sudah berakhir
     public boolean isGameOver() {
-        return gameState == GameState.GAME_OVER;
+        return getGameState() == GameState.GAME_OVER;
     }
 
-
-    // Menghentikan sementara permainan
+    // Menghentikan sementara permainan.
     public void pause() {
 
-        if (gameState == GameState.PLAYING) {
-            gameState = GameState.PAUSED;
+        if (getGameState() == GameState.PLAYING) {
+            changeState(new PausedState());
         }
     }
 
-    // Melanjutkan permainan setelah dijeda
+    // Melanjutkan permainan setelah dijeda.
     public void resume() {
 
-        if (gameState == GameState.PAUSED) {
-            gameState = GameState.PLAYING;
+        if (getGameState() == GameState.PAUSED) {
+            changeState(new PlayingState());
         }
     }
 
@@ -320,6 +326,6 @@ public class GameController {
         }
 
         // Mengaktifkan kembali permainan
-        gameState = GameState.PLAYING;
+        changeState(new PlayingState());
     }
 }
