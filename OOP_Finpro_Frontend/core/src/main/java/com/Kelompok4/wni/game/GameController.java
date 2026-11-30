@@ -1,10 +1,11 @@
-
 package com.Kelompok4.wni.game;
 
 import com.Kelompok4.wni.entities.FallingObject;
 import com.Kelompok4.wni.entities.Player;
 import com.Kelompok4.wni.factory.ObjectFactory;
+import com.Kelompok4.wni.managers.CollisionEffectStrategy;
 import com.Kelompok4.wni.managers.CollisionManager;
+import com.Kelompok4.wni.managers.GameSessionMemento;
 import com.Kelompok4.wni.managers.ScoreManager;
 import com.badlogic.gdx.utils.Array;
 
@@ -70,6 +71,16 @@ public class GameController {
         // Membuat pengelola tabrakan dan saldo
         collisionManager = new CollisionManager();
         scoreManager = new ScoreManager();
+    }
+
+    // Mengatur strategi efek tabrakan (Strategy Pattern)
+    public void setCollisionEffectStrategy(CollisionEffectStrategy strategy) {
+        collisionManager.setEffectStrategy(strategy);
+    }
+
+    // Mengambil pengelola saldo dan skor
+    public ScoreManager getScoreManager() {
+        return scoreManager;
     }
 
     // Meneruskan proses update kepada state yang sedang aktif.
@@ -270,6 +281,43 @@ public class GameController {
             changeState(new GameOverState());
         } else {
             changeState(new PlayingState());
+        }
+    }
+
+    // Membuat snapshot sesi permainan termasuk posisi objek jatuh (Memento Pattern)
+    public GameSessionMemento createSessionMemento(float defaultFallSpeed) {
+        return new GameSessionMemento(
+            elapsedTime,
+            scoreManager.getBalance(),
+            scoreManager.getScore(),
+            fallingObjects,
+            defaultFallSpeed
+        );
+    }
+
+    // Mengembalikan sesi permainan beserta posisi objek jatuh dari snapshot
+    public void restoreSessionMemento(GameSessionMemento memento) {
+        if (memento == null) {
+            return;
+        }
+
+        // Mengembalikan waktu, saldo, dan skor tersimpan
+        restoreElapsedTime(memento.getElapsedTime());
+        restoreBalanceAndScore(memento.getBalance(), memento.getScore());
+
+        // Mengembalikan objek lama ke Object Pool sebelum memulihkan snapshot
+        for (int i = fallingObjects.size - 1; i >= 0; i--) {
+            objectFactory.freeObject(fallingObjects.removeIndex(i));
+        }
+        objectsToRecycle.clear();
+
+        // Memulihkan tiap objek jatuh pada koordinat dan tipe terakhirnya
+        if (objectFactory != null) {
+            for (GameSessionMemento.FallingObjectSnapshot snap : memento.getActiveObjects()) {
+                FallingObject obj = objectFactory.obtainRandomObject(1f, 1f, 0f);
+                obj.init(snap.x, snap.y, snap.size, snap.speed, snap.type);
+                fallingObjects.add(obj);
+            }
         }
     }
 
