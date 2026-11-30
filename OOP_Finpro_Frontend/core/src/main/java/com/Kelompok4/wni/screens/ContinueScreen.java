@@ -1,8 +1,8 @@
 
 package com.Kelompok4.wni.screens;
 
-import com.Kelompok4.wni.managers.PlayerDataManager;
 import com.Kelompok4.wni.WNISimulatorGame;
+import com.Kelompok4.wni.managers.PlayerDataManager;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.InputAdapter;
@@ -10,11 +10,26 @@ import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
+import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.utils.Array;
 
+/**
+ * ContinueScreen
+ *
+ * Menampilkan daftar pemain yang sudah terdaftar
+ * dan memungkinkan pemain melanjutkan permainan.
+ *
+ * Fitur:
+ * - Menampilkan background dan karakter.
+ * - Menampilkan daftar username pemain.
+ * - Memilih pemain untuk melanjutkan permainan.
+ * - Menghapus pemain dengan dialog konfirmasi.
+ * - Kembali ke MainMenuScreen.
+ */
 public class ContinueScreen extends ScreenAdapter {
 
     private static final int MAX_PLAYERS =
@@ -28,58 +43,80 @@ public class ContinueScreen extends ScreenAdapter {
     private final GlyphLayout layout;
     private final BitmapFont font;
 
+    private final SpriteBatch batch;
+
+    // Asset tampilan.
+    private final Texture backgroundTexture;
+    private final Texture characterTexture;
+    private final Texture titleTexture;
+
+    // Daftar username pemain.
     private Array<String> usernames;
 
+    // Posisi dan ukuran panel.
     private float panelX;
     private float panelY;
     private float panelWidth;
     private float panelHeight;
 
+    // Posisi dan ukuran tombol Back.
     private float backX;
     private float backY;
     private float backWidth;
     private float backHeight;
 
+    // Posisi slot pemain.
     private final float[] slotX;
     private final float[] slotY;
 
     private float slotWidth;
     private float slotHeight;
 
+    // Ukuran tombol Play.
     private float playWidth;
     private float playHeight;
 
-    private boolean disposed = false;
-
-    // Mengatur ukuran tombol Delete
+    // Ukuran tombol Delete.
     private float deleteWidth;
     private float deleteHeight;
 
-    // Menentukan apakah dialog konfirmasi sedang ditampilkan
+    // Posisi dan ukuran judul.
+    private float titleX;
+    private float titleY;
+    private float titleWidth;
+    private float titleHeight;
+
+    // Posisi dan ukuran karakter.
+    private float characterX;
+    private float characterY;
+    private float characterWidth;
+    private float characterHeight;
+
+    // Dialog konfirmasi penghapusan.
     private boolean showDeleteConfirmation = false;
 
-    // Menyimpan username pemain yang akan dihapus
     private String pendingDeleteUsername;
-
-    // Menyimpan pesan jika penghapusan gagal
     private String deleteMessage = "";
 
-    // Mengatur posisi dan ukuran dialog konfirmasi
     private float dialogX;
     private float dialogY;
     private float dialogWidth;
     private float dialogHeight;
 
-    // Mengatur posisi tombol konfirmasi dan batal
     private float confirmX;
     private float confirmY;
+
     private float cancelX;
     private float cancelY;
 
-    // Mengatur ukuran tombol dialog
     private float dialogButtonWidth;
     private float dialogButtonHeight;
 
+    private boolean disposed = false;
+
+    /**
+     * Constructor ContinueScreen.
+     */
     public ContinueScreen(WNISimulatorGame game) {
 
         this.game = game;
@@ -100,10 +137,50 @@ public class ContinueScreen extends ScreenAdapter {
 
         font = game.getFont();
 
+        batch = game.getBatch();
+
         usernames = new Array<>();
 
         slotX = new float[MAX_PLAYERS];
         slotY = new float[MAX_PLAYERS];
+
+        // Memuat background.
+        backgroundTexture = new Texture(
+            Gdx.files.internal(
+                "wni-simulator_background.png"
+            )
+        );
+
+        // Memuat karakter standar.
+        characterTexture = new Texture(
+            Gdx.files.internal(
+                "karakter_standar.png"
+            )
+        );
+
+        // Memuat judul WNI Simulator.
+        titleTexture = new Texture(
+            Gdx.files.internal(
+                "wni-simulator_title.png"
+            )
+        );
+
+        // Filter background dan judul.
+        backgroundTexture.setFilter(
+            Texture.TextureFilter.Linear,
+            Texture.TextureFilter.Linear
+        );
+
+        titleTexture.setFilter(
+            Texture.TextureFilter.Linear,
+            Texture.TextureFilter.Linear
+        );
+
+        // Menjaga pixel art karakter tetap tajam.
+        characterTexture.setFilter(
+            Texture.TextureFilter.Nearest,
+            Texture.TextureFilter.Nearest
+        );
 
         calculateLayout(
             Gdx.graphics.getWidth(),
@@ -111,142 +188,201 @@ public class ContinueScreen extends ScreenAdapter {
         );
     }
 
+    /**
+     * Dipanggil ketika ContinueScreen ditampilkan.
+     */
     @Override
     public void show() {
 
         refreshUsernames();
 
-        Gdx.input.setInputProcessor(new InputAdapter() {
+        Gdx.input.setInputProcessor(
+            new InputAdapter() {
 
-            @Override
-            public boolean touchDown(
-                int screenX,
-                int screenY,
-                int pointer,
-                int button
-            ) {
+                @Override
+                public boolean touchDown(
+                    int screenX,
+                    int screenY,
+                    int pointer,
+                    int button
+                ) {
 
-                if (button != Input.Buttons.LEFT) {
-                    return false;
-                }
+                    if (button != Input.Buttons.LEFT) {
+                        return false;
+                    }
 
-                float x = screenX;
-                float y = Gdx.graphics.getHeight() - screenY;
+                    // Mengubah koordinat layar
+                    // menjadi koordinat game.
+                    float x = screenX;
 
-                handleTouch(x, y);
+                    float y =
+                        Gdx.graphics.getHeight()
+                            - screenY;
 
-                return true;
-            }
+                    handleTouch(x, y);
 
-            @Override
-            public boolean keyDown(int keycode) {
-
-                if (keycode == Input.Keys.ESCAPE) {
-                    returnToMainMenu();
                     return true;
                 }
 
-                return false;
+                @Override
+                public boolean keyDown(int keycode) {
+
+                    if (keycode == Input.Keys.ESCAPE) {
+
+                        returnToMainMenu();
+
+                        return true;
+                    }
+
+                    return false;
+                }
             }
-        });
+        );
     }
 
     /**
-     * Mengambil daftar username yang sudah tersimpan.
+     * Mengambil daftar username yang tersimpan.
      */
     private void refreshUsernames() {
 
-        usernames = playerDataManager.getRegisteredUsernames();
+        usernames =
+            playerDataManager.getRegisteredUsernames();
     }
 
     /**
-     * Memproses klik tombol Back dan Play.
+     * Memproses klik tombol.
      */
-    private void handleTouch(float x, float y) {
-        // Jika dialog konfirmasi sedang terbuka,
-        // hanya tombol konfirmasi dan batal yang bisa digunakan
+    private void handleTouch(
+        float x,
+        float y
+    ) {
+
+        // ---------------------------------
+        // Dialog konfirmasi Delete
+        // ---------------------------------
+
         if (showDeleteConfirmation) {
 
-            // Jika tombol konfirmasi ditekan
+            // Tombol konfirmasi.
             if (contains(
-                x, y,
-                confirmX, confirmY,
-                dialogButtonWidth, dialogButtonHeight
+                x,
+                y,
+                confirmX,
+                confirmY,
+                dialogButtonWidth,
+                dialogButtonHeight
             )) {
 
                 confirmDeletePlayer();
+
                 return;
             }
 
-            // Jika tombol batal ditekan
+            // Tombol batal.
             if (contains(
-                x, y,
-                cancelX, cancelY,
-                dialogButtonWidth, dialogButtonHeight
+                x,
+                y,
+                cancelX,
+                cancelY,
+                dialogButtonWidth,
+                dialogButtonHeight
             )) {
 
-                // Menutup dialog tanpa menghapus pemain
                 showDeleteConfirmation = false;
+
                 pendingDeleteUsername = null;
+
                 deleteMessage = "";
+
                 return;
             }
 
-            // Mengabaikan klik lain selama dialog terbuka
+            // Mengabaikan klik lain
+            // selama dialog terbuka.
             return;
         }
 
+        // ---------------------------------
+        // Tombol Back
+        // ---------------------------------
+
         if (contains(
-            x, y,
-            backX, backY,
-            backWidth, backHeight
+            x,
+            y,
+            backX,
+            backY,
+            backWidth,
+            backHeight
         )) {
 
             returnToMainMenu();
+
             return;
         }
 
+        // ---------------------------------
+        // Tombol Play dan Delete
+        // ---------------------------------
 
         for (int i = 0; i < usernames.size; i++) {
 
-            // Menghitung posisi tombol Delete sesuai posisi visual.
-            float deleteX = slotX[i]
-                + slotWidth - deleteWidth - 15f;
+            // Posisi tombol Delete.
+            float deleteX =
+                slotX[i]
+                    + slotWidth
+                    - deleteWidth
+                    - 15f;
 
-            float deleteY = slotY[i]
-                + (slotHeight - deleteHeight) / 2f;
+            float deleteY =
+                slotY[i]
+                    + (slotHeight - deleteHeight)
+                    / 2f;
 
-            // Menghitung posisi tombol Play di sebelah kiri Delete.
-            float playX = deleteX - playWidth - 10f;
+            // Posisi tombol Play.
+            float playX =
+                deleteX
+                    - playWidth
+                    - 10f;
 
-            float playY = slotY[i]
-                + (slotHeight - playHeight) / 2f;
+            float playY =
+                slotY[i]
+                    + (slotHeight - playHeight)
+                    / 2f;
 
-            // Memeriksa apakah tombol Delete ditekan.
+            // Klik Delete.
             if (contains(
-                x, y,
-                deleteX, deleteY,
-                deleteWidth, deleteHeight
+                x,
+                y,
+                deleteX,
+                deleteY,
+                deleteWidth,
+                deleteHeight
             )) {
 
-                // Menampilkan dialog konfirmasi penghapusan.
-                requestDelete(usernames.get(i));
+                requestDelete(
+                    usernames.get(i)
+                );
+
                 return;
             }
 
-            // Memeriksa apakah tombol Play ditekan.
+            // Klik Play.
             if (contains(
-                x, y,
-                playX, playY,
-                playWidth, playHeight
+                x,
+                y,
+                playX,
+                playY,
+                playWidth,
+                playHeight
             )) {
 
-                // Memulai permainan dengan pemain yang dipilih.
-                selectPlayer(usernames.get(i));
+                selectPlayer(
+                    usernames.get(i)
+                );
+
                 return;
             }
         }
-
     }
 
     /**
@@ -254,37 +390,42 @@ public class ContinueScreen extends ScreenAdapter {
      */
     private void selectPlayer(String username) {
 
-        if (username == null || username.trim().isEmpty()) {
+        if (
+            username == null
+                || username.trim().isEmpty()
+        ) {
+
             return;
         }
 
         Gdx.input.setInputProcessor(null);
 
-        /*
-         * Integrasi pemuatan progress berdasarkan username
-         * dilakukan pada tahap integrasi GameScreen.
-         */
-        // Melanjutkan permainan berdasarkan username yang dipilih.
-        game.setScreen(new GameScreen(game, username));
+        // Melanjutkan permainan berdasarkan username.
+        game.setScreen(
+            new GameScreen(
+                game,
+                username
+            )
+        );
     }
-    // Menampilkan dialog konfirmasi penghapusan pemain
+
+    /**
+     * Menampilkan dialog konfirmasi Delete.
+     */
     private void requestDelete(String username) {
 
-        // Menyimpan username yang akan dihapus
         pendingDeleteUsername = username;
 
-        // Menampilkan dialog konfirmasi
         showDeleteConfirmation = true;
 
-        // Mengosongkan pesan error sebelumnya
         deleteMessage = "";
 
-        // Menghitung posisi dialog
         calculateConfirmationLayout();
     }
 
-
-    // Menghitung posisi dan ukuran dialog berdasarkan layar
+    /**
+     * Mengatur posisi dialog konfirmasi.
+     */
     private void calculateConfirmationLayout() {
 
         dialogWidth = Math.min(
@@ -294,181 +435,64 @@ public class ContinueScreen extends ScreenAdapter {
 
         dialogHeight = 190f;
 
-        // Menempatkan dialog di tengah layar
-        dialogX = (Gdx.graphics.getWidth() - dialogWidth) / 2f;
-        dialogY = (Gdx.graphics.getHeight() - dialogHeight) / 2f;
+        dialogX =
+            (Gdx.graphics.getWidth() - dialogWidth)
+                / 2f;
 
-        // Mengatur posisi dua tombol dialog
+        dialogY =
+            (Gdx.graphics.getHeight() - dialogHeight)
+                / 2f;
+
         float gap = 20f;
 
-        confirmX = dialogX
-            + (dialogWidth - (2f * dialogButtonWidth + gap)) / 2f;
+        confirmX =
+            dialogX
+                + (
+                dialogWidth
+                    - (
+                    2f * dialogButtonWidth
+                        + gap
+                )
+            ) / 2f;
 
-        cancelX = confirmX + dialogButtonWidth + gap;
+        cancelX =
+            confirmX
+                + dialogButtonWidth
+                + gap;
 
         confirmY = dialogY + 25f;
+
         cancelY = confirmY;
     }
 
-    // Menggambar dialog konfirmasi sebelum pemain dihapus
-    private void drawConfirmationDialog() {
-
-        // Menggambar lapisan gelap di belakang dialog
-        Gdx.gl.glEnable(GL20.GL_BLEND);
-        Gdx.gl.glBlendFunc(
-            GL20.GL_SRC_ALPHA,
-            GL20.GL_ONE_MINUS_SRC_ALPHA
-        );
-
-        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
-
-        shapeRenderer.setColor(0f, 0f, 0f, 0.65f);
-
-        shapeRenderer.rect(
-            0f,
-            0f,
-            Gdx.graphics.getWidth(),
-            Gdx.graphics.getHeight()
-        );
-
-        // Menggambar panel dialog
-        shapeRenderer.setColor(
-            new Color(0.13f, 0.16f, 0.25f, 1f)
-        );
-
-        shapeRenderer.rect(
-            dialogX,
-            dialogY,
-            dialogWidth,
-            dialogHeight
-        );
-
-        // Menggambar tombol konfirmasi berwarna merah
-        shapeRenderer.setColor(
-            new Color(0.75f, 0.18f, 0.22f, 1f)
-        );
-
-        shapeRenderer.rect(
-            confirmX,
-            confirmY,
-            dialogButtonWidth,
-            dialogButtonHeight
-        );
-
-        // Menggambar tombol batal berwarna abu-abu
-        shapeRenderer.setColor(
-            new Color(0.30f, 0.34f, 0.43f, 1f)
-        );
-
-        shapeRenderer.rect(
-            cancelX,
-            cancelY,
-            dialogButtonWidth,
-            dialogButtonHeight
-        );
-
-        shapeRenderer.end();
-
-        Gdx.gl.glDisable(GL20.GL_BLEND);
-
-        // Menggambar teks dialog
-        game.getBatch().begin();
-
-        drawCentered(
-            "HAPUS PEMAIN?",
-            dialogY + dialogHeight - 40f,
-            1.5f,
-            Color.WHITE
-        );
-
-        drawCentered(
-            "Hapus data " + pendingDeleteUsername + "?",
-            dialogY + dialogHeight - 85f,
-            1f,
-            Color.LIGHT_GRAY
-        );
-
-        // Menampilkan pesan jika penghapusan gagal
-        if (!deleteMessage.isEmpty()) {
-
-            drawCentered(
-                deleteMessage,
-                dialogY + dialogHeight - 110f,
-                0.8f,
-                Color.RED
-            );
-        }
-
-        // Tulisan tombol konfirmasi
-        drawButtonText(
-            "YES",
-            confirmX,
-            confirmY
-        );
-
-        // Tulisan tombol batal
-        drawButtonText(
-            "CANCEL",
-            cancelX,
-            cancelY
-        );
-
-        game.getBatch().end();
-    }
-
-
-    // Menggambar teks di tengah tombol dialog
-    private void drawButtonText(
-        String text,
-        float x,
-        float y
-    ) {
-
-        font.getData().setScale(1f);
-        font.setColor(Color.WHITE);
-
-        layout.setText(font, text);
-
-        float textX = x
-            + (dialogButtonWidth - layout.width) / 2f;
-
-        float textY = y
-            + (dialogButtonHeight + layout.height) / 2f;
-
-        font.draw(
-            game.getBatch(),
-            text,
-            textX,
-            textY
-        );
-    }
-
-    // Menghapus pemain setelah pengguna menyetujui konfirmasi
+    /**
+     * Menghapus pemain setelah konfirmasi.
+     */
     private void confirmDeletePlayer() {
 
         if (pendingDeleteUsername == null) {
             return;
         }
 
-        // Meminta PlayerDataManager menghapus pemain berdasarkan username
-        boolean deleted = playerDataManager.deletePlayer(
-            pendingDeleteUsername
-        );
+        boolean deleted =
+            playerDataManager.deletePlayer(
+                pendingDeleteUsername
+            );
 
         if (deleted) {
 
-            // Memperbarui daftar username setelah berhasil dihapus
             refreshUsernames();
 
-            // Menutup dialog
             showDeleteConfirmation = false;
+
             pendingDeleteUsername = null;
+
             deleteMessage = "";
 
         } else {
 
-            // Menampilkan pesan jika penghapusan gagal
-            deleteMessage = "Gagal menghapus pemain.";
+            deleteMessage =
+                "Gagal menghapus pemain.";
         }
     }
 
@@ -479,11 +503,14 @@ public class ContinueScreen extends ScreenAdapter {
 
         Gdx.input.setInputProcessor(null);
 
-        game.setScreen(new MainMenuScreen(game));
+        game.setScreen(
+            new MainMenuScreen(game)
+        );
     }
 
     /**
-     * Memeriksa apakah titik berada di dalam area tombol.
+     * Memeriksa apakah titik berada
+     * di dalam area tombol.
      */
     private boolean contains(
         float x,
@@ -500,54 +527,100 @@ public class ContinueScreen extends ScreenAdapter {
             && y <= rectY + rectHeight;
     }
 
+    /**
+     * Menggambar ContinueScreen.
+     */
     @Override
     public void render(float delta) {
 
         Gdx.gl.glClearColor(
-            0.05f,
-            0.05f,
-            0.12f,
+            0f,
+            0f,
+            0f,
             1f
         );
 
-        Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
+        Gdx.gl.glClear(
+            GL20.GL_COLOR_BUFFER_BIT
+        );
 
         camera.update();
 
-        shapeRenderer.setProjectionMatrix(camera.combined);
+        batch.setProjectionMatrix(
+            camera.combined
+        );
 
-        // Menggambar background dan seluruh komponen Continue Screen
+        shapeRenderer.setProjectionMatrix(
+            camera.combined
+        );
+
+        // Background dan panel.
         drawBackground();
+
+        // Judul, karakter, dan daftar pemain.
         drawInterface();
 
-        // Menggambar dialog di atas seluruh komponen jika sedang aktif
+        // Dialog konfirmasi.
         if (showDeleteConfirmation) {
+
             drawConfirmationDialog();
         }
     }
 
     /**
-     * Menggambar background dan komponen berbentuk persegi.
+     * Menggambar background dan panel.
      */
     private void drawBackground() {
 
-        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+        // Menggambar background menggunakan SpriteBatch.
+        batch.begin();
 
-        // Background utama.
-        shapeRenderer.setColor(
-            new Color(0.08f, 0.10f, 0.18f, 1f)
+        batch.setColor(
+            Color.WHITE
         );
 
-        shapeRenderer.rect(
-            0,
-            0,
+        batch.draw(
+            backgroundTexture,
+            0f,
+            0f,
             Gdx.graphics.getWidth(),
             Gdx.graphics.getHeight()
         );
 
-        // Panel utama.
+        batch.end();
+
+        // Overlay gelap.
+        Gdx.gl.glEnable(GL20.GL_BLEND);
+
+        Gdx.gl.glBlendFunc(
+            GL20.GL_SRC_ALPHA,
+            GL20.GL_ONE_MINUS_SRC_ALPHA
+        );
+
+        shapeRenderer.begin(
+            ShapeRenderer.ShapeType.Filled
+        );
+
         shapeRenderer.setColor(
-            new Color(0.13f, 0.16f, 0.25f, 1f)
+            0f,
+            0f,
+            0f,
+            0.65f
+        );
+
+        shapeRenderer.rect(
+            0f,
+            0f,
+            Gdx.graphics.getWidth(),
+            Gdx.graphics.getHeight()
+        );
+
+        // Panel daftar pemain.
+        shapeRenderer.setColor(
+            0.08f,
+            0.10f,
+            0.16f,
+            0.75f
         );
 
         shapeRenderer.rect(
@@ -561,7 +634,10 @@ public class ContinueScreen extends ScreenAdapter {
         for (int i = 0; i < MAX_PLAYERS; i++) {
 
             shapeRenderer.setColor(
-                new Color(0.20f, 0.23f, 0.32f, 1f)
+                0.20f,
+                0.23f,
+                0.32f,
+                0.90f
             );
 
             shapeRenderer.rect(
@@ -571,25 +647,37 @@ public class ContinueScreen extends ScreenAdapter {
                 slotHeight
             );
 
-            // Tombol hanya ditampilkan untuk slot yang memiliki pemain
+            // Tombol hanya ditampilkan
+            // untuk slot yang memiliki pemain.
             if (i < usernames.size) {
 
-                // Menghitung posisi tombol Delete
-                float deleteX = slotX[i]
-                    + slotWidth - deleteWidth - 15f;
+                float deleteX =
+                    slotX[i]
+                        + slotWidth
+                        - deleteWidth
+                        - 15f;
 
-                float deleteY = slotY[i]
-                    + (slotHeight - deleteHeight) / 2f;
+                float deleteY =
+                    slotY[i]
+                        + (slotHeight - deleteHeight)
+                        / 2f;
 
-                // Menghitung posisi tombol Play
-                float playX = deleteX - playWidth - 10f;
+                float playX =
+                    deleteX
+                        - playWidth
+                        - 10f;
 
-                float playY = slotY[i]
-                    + (slotHeight - playHeight) / 2f;
+                float playY =
+                    slotY[i]
+                        + (slotHeight - playHeight)
+                        / 2f;
 
-                // Menggambar tombol Play berwarna hijau
+                // Tombol Play.
                 shapeRenderer.setColor(
-                    new Color(0.10f, 0.60f, 0.35f, 1f)
+                    0.10f,
+                    0.60f,
+                    0.35f,
+                    1f
                 );
 
                 shapeRenderer.rect(
@@ -599,9 +687,12 @@ public class ContinueScreen extends ScreenAdapter {
                     playHeight
                 );
 
-                // Menggambar tombol Delete berwarna merah
+                // Tombol Delete.
                 shapeRenderer.setColor(
-                    new Color(0.75f, 0.18f, 0.22f, 1f)
+                    0.75f,
+                    0.18f,
+                    0.22f,
+                    1f
                 );
 
                 shapeRenderer.rect(
@@ -615,7 +706,10 @@ public class ContinueScreen extends ScreenAdapter {
 
         // Tombol Back.
         shapeRenderer.setColor(
-            new Color(0.65f, 0.20f, 0.25f, 1f)
+            0.30f,
+            0.45f,
+            0.60f,
+            1f
         );
 
         shapeRenderer.rect(
@@ -626,144 +720,364 @@ public class ContinueScreen extends ScreenAdapter {
         );
 
         shapeRenderer.end();
+
+        Gdx.gl.glDisable(GL20.GL_BLEND);
     }
 
     /**
-     * Menggambar seluruh teks pada layar.
+     * Menggambar judul, karakter,
+     * daftar pemain, dan tombol.
      */
     private void drawInterface() {
 
-        game.getBatch().setProjectionMatrix(camera.combined);
+        batch.begin();
 
-        game.getBatch().begin();
-
-        drawCentered(
-            "CONTINUE",
-            panelY + panelHeight - 45f,
-            2.8f,
+        batch.setColor(
             Color.WHITE
         );
 
+        // Judul WNI Simulator.
+        batch.draw(
+            titleTexture,
+            titleX,
+            titleY,
+            titleWidth,
+            titleHeight
+        );
+
+        // Karakter standar.
+        batch.draw(
+            characterTexture,
+            characterX,
+            characterY,
+            characterWidth,
+            characterHeight
+        );
+
+        // Daftar username.
         if (usernames.isEmpty()) {
 
             drawCentered(
-                "Belum ada pemain yang terdaftar.",
+                "BELUM ADA PEMAIN",
                 panelY + panelHeight / 2f,
-                1.3f,
-                Color.LIGHT_GRAY
+                1.4f,
+                Color.WHITE
             );
 
             drawCentered(
                 "Silakan buat pemain baru terlebih dahulu.",
                 panelY + panelHeight / 2f - 35f,
-                1.0f,
-                Color.GRAY
+                0.9f,
+                Color.LIGHT_GRAY
             );
 
         } else {
 
             for (int i = 0; i < usernames.size; i++) {
-                drawPlayerSlot(i, usernames.get(i));
+
+                drawPlayerSlot(
+                    i,
+                    usernames.get(i)
+                );
             }
         }
 
-        // Menampilkan tulisan Back
-        drawCentered(
+        // Teks Back.
+        drawCenteredAt(
             "BACK",
+            backX + backWidth / 2f,
             backY + backHeight / 2f + 7f,
-            1.3f,
+            1.2f,
             Color.WHITE
         );
 
-        game.getBatch().end();
+        batch.end();
     }
 
     /**
-     Menggambar username dan tombol Play pada satu slot.
-     **/
-    private void drawPlayerSlot(int index, String username) {
+     * Menggambar username dan tombol
+     * Play serta Delete pada satu slot.
+     */
+    private void drawPlayerSlot(
+        int index,
+        String username
+    ) {
 
-        float textX = slotX[index] + 20f;
+        // Username.
+        font.getData().setScale(1.3f);
 
-        // Mengatur ukuran teks username
-        font.getData().setScale(1.5f);
-        font.setColor(Color.WHITE);
+        font.setColor(
+            Color.WHITE
+        );
 
-        // Menghitung posisi vertikal username agar berada di tengah slot
-        layout.setText(font, username);
+        layout.setText(
+            font,
+            username
+        );
 
-        float textY = slotY[index]
-            + (slotHeight + layout.height) / 2f;
+        float textX =
+            slotX[index] + 20f;
+
+        float textY =
+            slotY[index]
+                + (slotHeight + layout.height)
+                / 2f;
 
         font.draw(
-            game.getBatch(),
+            batch,
             username,
             textX,
             textY
         );
 
-        // Menghitung posisi tombol Delete
-        float deleteX = slotX[index]
-            + slotWidth - deleteWidth - 15f;
+        // Posisi tombol Delete.
+        float deleteX =
+            slotX[index]
+                + slotWidth
+                - deleteWidth
+                - 15f;
 
-        // Menghitung posisi tombol Play di sebelah kiri Delete
-        float playX = deleteX - playWidth - 10f;
+        float deleteY =
+            slotY[index]
+                + (slotHeight - deleteHeight)
+                / 2f;
 
-        float playY = slotY[index]
-            + (slotHeight - playHeight) / 2f;
+        // Posisi tombol Play.
+        float playX =
+            deleteX
+                - playWidth
+                - 10f;
 
-        // Menghitung posisi teks PLAY agar tepat di tengah tombol
-        font.getData().setScale(1.2f);
-        layout.setText(font, "PLAY");
+        float playY =
+            slotY[index]
+                + (slotHeight - playHeight)
+                / 2f;
 
-        float textPlayX = playX
-            + (playWidth - layout.width) / 2f;
-
-        float textPlayY = playY
-            + (playHeight + layout.height) / 2f;
-
-        font.draw(
-            game.getBatch(),
-            "PLAY",
-            textPlayX,
-            textPlayY
-        );
-
-        // Menghitung posisi vertikal tombol Delete
-        float deleteY = slotY[index]
-            + (slotHeight - deleteHeight) / 2f;
-
-        // Mengatur ukuran tulisan DELETE
+        // Teks PLAY.
         font.getData().setScale(1.1f);
 
-        // Menghitung ukuran teks DELETE
-        layout.setText(font, "DELETE");
+        layout.setText(
+            font,
+            "PLAY"
+        );
 
-        // Menghitung posisi teks agar berada di tengah tombol
-        float deleteTextX = deleteX
-            + (deleteWidth - layout.width) / 2f;
+        float playTextX =
+            playX
+                + (playWidth - layout.width)
+                / 2f;
 
-        float deleteTextY = deleteY
-            + (deleteHeight + layout.height) / 2f;
+        float playTextY =
+            playY
+                + (playHeight + layout.height)
+                / 2f;
 
-        // Menggambar tulisan DELETE
         font.draw(
-            game.getBatch(),
+            batch,
+            "PLAY",
+            playTextX,
+            playTextY
+        );
+
+        // Teks DELETE.
+        font.getData().setScale(0.9f);
+
+        layout.setText(
+            font,
+            "DELETE"
+        );
+
+        float deleteTextX =
+            deleteX
+                + (deleteWidth - layout.width)
+                / 2f;
+
+        float deleteTextY =
+            deleteY
+                + (deleteHeight + layout.height)
+                / 2f;
+
+        font.draw(
+            batch,
             "DELETE",
             deleteTextX,
             deleteTextY
         );
 
-        // Mengembalikan ukuran font ke ukuran normal
+        // Mengembalikan ukuran font.
         font.getData().setScale(1f);
-        font.setColor(Color.WHITE);
 
-        font.getData().setScale(1f);
-        font.setColor(Color.WHITE);
+        font.setColor(
+            Color.WHITE
+        );
     }
 
     /**
-     * Menggambar teks dengan posisi horizontal di tengah layar.
+     * Menggambar dialog konfirmasi Delete.
+     */
+    private void drawConfirmationDialog() {
+
+        Gdx.gl.glEnable(GL20.GL_BLEND);
+
+        Gdx.gl.glBlendFunc(
+            GL20.GL_SRC_ALPHA,
+            GL20.GL_ONE_MINUS_SRC_ALPHA
+        );
+
+        shapeRenderer.begin(
+            ShapeRenderer.ShapeType.Filled
+        );
+
+        // Overlay dialog.
+        shapeRenderer.setColor(
+            0f,
+            0f,
+            0f,
+            0.70f
+        );
+
+        shapeRenderer.rect(
+            0f,
+            0f,
+            Gdx.graphics.getWidth(),
+            Gdx.graphics.getHeight()
+        );
+
+        // Panel dialog.
+        shapeRenderer.setColor(
+            0.13f,
+            0.16f,
+            0.25f,
+            1f
+        );
+
+        shapeRenderer.rect(
+            dialogX,
+            dialogY,
+            dialogWidth,
+            dialogHeight
+        );
+
+        // Tombol konfirmasi.
+        shapeRenderer.setColor(
+            0.75f,
+            0.18f,
+            0.22f,
+            1f
+        );
+
+        shapeRenderer.rect(
+            confirmX,
+            confirmY,
+            dialogButtonWidth,
+            dialogButtonHeight
+        );
+
+        // Tombol batal.
+        shapeRenderer.setColor(
+            0.30f,
+            0.34f,
+            0.43f,
+            1f
+        );
+
+        shapeRenderer.rect(
+            cancelX,
+            cancelY,
+            dialogButtonWidth,
+            dialogButtonHeight
+        );
+
+        shapeRenderer.end();
+
+        Gdx.gl.glDisable(GL20.GL_BLEND);
+
+        batch.begin();
+
+        drawCentered(
+            "HAPUS PEMAIN?",
+            dialogY + dialogHeight - 40f,
+            1.4f,
+            Color.WHITE
+        );
+
+        drawCentered(
+            "Hapus data " + pendingDeleteUsername + "?",
+            dialogY + dialogHeight - 80f,
+            0.9f,
+            Color.LIGHT_GRAY
+        );
+
+        if (!deleteMessage.isEmpty()) {
+
+            drawCentered(
+                deleteMessage,
+                dialogY + dialogHeight - 110f,
+                0.8f,
+                Color.RED
+            );
+        }
+
+        drawButtonText(
+            "YES",
+            confirmX,
+            confirmY
+        );
+
+        drawButtonText(
+            "CANCEL",
+            cancelX,
+            cancelY
+        );
+
+        batch.end();
+    }
+
+    /**
+     * Menggambar teks di tengah tombol dialog.
+     */
+    private void drawButtonText(
+        String text,
+        float x,
+        float y
+    ) {
+
+        font.getData().setScale(0.9f);
+
+        font.setColor(
+            Color.WHITE
+        );
+
+        layout.setText(
+            font,
+            text
+        );
+
+        float textX =
+            x
+                + (dialogButtonWidth - layout.width)
+                / 2f;
+
+        float textY =
+            y
+                + (dialogButtonHeight + layout.height)
+                / 2f;
+
+        font.draw(
+            batch,
+            text,
+            textX,
+            textY
+        );
+
+        font.getData().setScale(1f);
+
+        font.setColor(
+            Color.WHITE
+        );
+    }
+
+    /**
+     * Menggambar teks di tengah layar.
      */
     private void drawCentered(
         String text,
@@ -776,112 +1090,280 @@ public class ContinueScreen extends ScreenAdapter {
             return;
         }
 
-        font.getData().setScale(scale);
-        font.setColor(color);
+        font.getData().setScale(
+            scale
+        );
 
-        layout.setText(font, text);
+        font.setColor(
+            color
+        );
 
-        float x = (
-            Gdx.graphics.getWidth() - layout.width
-        ) / 2f;
+        layout.setText(
+            font,
+            text
+        );
+
+        float x =
+            (Gdx.graphics.getWidth() - layout.width)
+                / 2f;
 
         font.draw(
-            game.getBatch(),
+            batch,
             text,
             x,
             y
         );
 
         font.getData().setScale(1f);
-        font.setColor(Color.WHITE);
+
+        font.setColor(
+            Color.WHITE
+        );
     }
 
     /**
-     * Mengatur posisi komponen berdasarkan ukuran layar.
+     * Menggambar teks pada titik tengah
+     * horizontal tertentu.
      */
-    private void calculateLayout(int width, int height) {
+    private void drawCenteredAt(
+        String text,
+        float centerX,
+        float y,
+        float scale,
+        Color color
+    ) {
 
-        panelWidth = Math.min(600f, width - 40f);
-        panelHeight = Math.min(560f, height - 40f);
-
-        panelX = (width - panelWidth) / 2f;
-        panelY = (height - panelHeight) / 2f;
-
-        // Tombol Back.
-        backWidth = 100f;
-        backHeight = 44f;
-
-        backX = width - backWidth - 20f;
-        backY = height - backHeight - 20f;
-
-        // Slot username.
-        slotWidth = panelWidth - 60f;
-
-        slotHeight = Math.min(
-            65f,
-            (panelHeight - 180f) / 5f
+        font.getData().setScale(
+            scale
         );
 
-        // Tombol Play.
-        playWidth = 100f;
-        playHeight = 46f;
+        font.setColor(
+            color
+        );
 
-        // Mengatur ukuran tombol Delete
-        deleteWidth = 100f;
-        deleteHeight = 46f;
+        layout.setText(
+            font,
+            text
+        );
 
-        // Mengatur ukuran tombol pada dialog konfirmasi
-        dialogButtonWidth = 130f;
-        dialogButtonHeight = 44f;
+        float x =
+            centerX - layout.width / 2f;
 
-        float firstSlotY = panelY + panelHeight - 145f;
+        font.draw(
+            batch,
+            text,
+            x,
+            y
+        );
 
-        float slotSpacing = slotHeight + 12f;
+        font.getData().setScale(1f);
+
+        font.setColor(
+            Color.WHITE
+        );
+    }
+
+    /**
+     * Mengatur posisi dan ukuran komponen
+     * berdasarkan ukuran layar.
+     */
+    private void calculateLayout(
+        int width,
+        int height
+    ) {
+
+        // ---------------------------------
+        // TITLE
+        // ---------------------------------
+
+        titleWidth = width * 0.58f;
+
+        titleHeight =
+            titleWidth
+                * titleTexture.getHeight()
+                / titleTexture.getWidth();
+
+        titleX =
+            (width - titleWidth) / 2f;
+
+        titleY =
+            height * 0.82f;
+
+
+        // ---------------------------------
+        // CHARACTER
+        // ---------------------------------
+
+        characterWidth = width * 0.15f;
+
+        characterHeight =
+            characterWidth
+                * characterTexture.getHeight()
+                / characterTexture.getWidth();
+
+        characterX =
+            width * 0.025f;
+
+        characterY =
+            height * 0.045f;
+
+
+        // ---------------------------------
+        // PANEL
+        // ---------------------------------
+
+        panelWidth =
+            Math.min(
+                width * 0.62f,
+                width - 40f
+            );
+
+        panelHeight =
+            Math.min(
+                height * 0.62f,
+                height - 40f
+            );
+
+        panelX =
+            width * 0.30f;
+
+        panelY =
+            height * 0.12f;
+
+
+        // ---------------------------------
+        // BACK BUTTON
+        // ---------------------------------
+
+        backWidth = width * 0.075f;
+
+        backHeight = 44f;
+
+        backX =
+            width - backWidth - 20f;
+
+        backY =
+            height - backHeight - 10f;
+
+
+        // ---------------------------------
+        // PLAYER SLOT
+        // ---------------------------------
+
+        slotWidth =
+            panelWidth - 40f;
+
+        slotHeight =
+            Math.min(
+                65f,
+                (panelHeight - 100f) / MAX_PLAYERS
+            );
+
+        float firstSlotY =
+            panelY + panelHeight - 100f;
+
+        float slotSpacing =
+            slotHeight + 10f;
 
         for (int i = 0; i < MAX_PLAYERS; i++) {
 
-            slotX[i] = panelX + 30f;
+            slotX[i] =
+                panelX + 20f;
 
-            slotY[i] = firstSlotY - (i * slotSpacing);
+            slotY[i] =
+                firstSlotY - i * slotSpacing;
+        }
+
+
+        // ---------------------------------
+        // PLAY BUTTON
+        // ---------------------------------
+
+        playWidth = 100f;
+
+        playHeight = 46f;
+
+
+        // ---------------------------------
+        // DELETE BUTTON
+        // ---------------------------------
+
+        deleteWidth = 100f;
+
+        deleteHeight = 46f;
+
+
+        // ---------------------------------
+        // CONFIRMATION DIALOG
+        // ---------------------------------
+
+        dialogButtonWidth = 130f;
+
+        dialogButtonHeight = 44f;
+
+        if (showDeleteConfirmation) {
+
+            calculateConfirmationLayout();
         }
     }
 
+    /**
+     * Menyesuaikan tampilan ketika ukuran
+     * window berubah.
+     */
     @Override
-    public void resize(int width, int height) {
+    public void resize(
+        int width,
+        int height
+    ) {
 
         if (width <= 0 || height <= 0) {
             return;
         }
 
-        camera.setToOrtho(false, width, height);
+        camera.setToOrtho(
+            false,
+            width,
+            height
+        );
 
         camera.update();
 
-        calculateLayout(width, height);
+        calculateLayout(
+            width,
+            height
+        );
 
-        // Memperbarui posisi dialog ketika ukuran layar berubah
         if (showDeleteConfirmation) {
+
             calculateConfirmationLayout();
         }
     }
 
+    /**
+     * Melepaskan InputProcessor.
+     */
     @Override
     public void hide() {
 
-        // Melepaskan InputProcessor.
         Gdx.input.setInputProcessor(null);
-
-        // Membersihkan resource Screen.
-        dispose();
     }
 
+    /**
+     * Membersihkan resource.
+     */
     @Override
     public void dispose() {
 
-        // Mencegah resource dibuang lebih dari sekali.
         if (disposed) {
             return;
         }
+
+        backgroundTexture.dispose();
+
+        characterTexture.dispose();
+
+        titleTexture.dispose();
 
         shapeRenderer.dispose();
 

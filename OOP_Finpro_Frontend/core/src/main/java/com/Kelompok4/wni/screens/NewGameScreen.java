@@ -1,8 +1,8 @@
 
 package com.Kelompok4.wni.screens;
 
-import com.Kelompok4.wni.managers.PlayerDataManager;
 import com.Kelompok4.wni.WNISimulatorGame;
+import com.Kelompok4.wni.managers.PlayerDataManager;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.InputAdapter;
@@ -10,9 +10,10 @@ import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
-import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
+import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 
 public class NewGameScreen extends ScreenAdapter {
 
@@ -27,6 +28,23 @@ public class NewGameScreen extends ScreenAdapter {
 
     private final BitmapFont font;
 
+    // =====================================================
+    // ASSET TEXTURE
+    // =====================================================
+
+    private Texture backgroundTexture;
+    private Texture characterTexture;
+    private Texture titleTexture;
+
+    private Texture saveButtonTexture;
+    private Texture startButtonTexture;
+    private Texture checklistButtonTexture;
+    private Texture returnButtonTexture;
+
+    // =====================================================
+    // DATA USERNAME
+    // =====================================================
+
     private String username = "";
     private String message = "";
 
@@ -36,7 +54,10 @@ public class NewGameScreen extends ScreenAdapter {
 
     private Color messageColor = Color.WHITE;
 
-    // Posisi komponen tampilan.
+    // =====================================================
+    // POSISI KOMPONEN
+    // =====================================================
+
     private float panelX;
     private float panelY;
     private float panelWidth;
@@ -62,12 +83,26 @@ public class NewGameScreen extends ScreenAdapter {
     private float startWidth;
     private float startHeight;
 
-    private boolean disposed = false;
-
     private float backX;
     private float backY;
     private float backWidth;
     private float backHeight;
+
+    private float titleX;
+    private float titleY;
+    private float titleWidth;
+    private float titleHeight;
+
+    private float characterX;
+    private float characterY;
+    private float characterWidth;
+    private float characterHeight;
+
+    private boolean disposed = false;
+
+    // =====================================================
+    // CONSTRUCTOR
+    // =====================================================
 
     public NewGameScreen(WNISimulatorGame game) {
 
@@ -89,6 +124,8 @@ public class NewGameScreen extends ScreenAdapter {
 
         font = game.getFont();
 
+        loadAssets();
+
         calculateLayout(
             Gdx.graphics.getWidth(),
             Gdx.graphics.getHeight()
@@ -97,99 +134,223 @@ public class NewGameScreen extends ScreenAdapter {
         setInputHandler();
     }
 
+    // =====================================================
+    // LOAD ASSETS
+    // =====================================================
+
+    private void loadAssets() {
+
+        backgroundTexture = new Texture(
+            Gdx.files.internal(
+                "wni-simulator_background.png"
+            )
+        );
+
+        characterTexture = new Texture(
+            Gdx.files.internal(
+                "karakter_standar.png"
+            )
+        );
+
+        titleTexture = new Texture(
+            Gdx.files.internal(
+                "wni-simulator_title.png"
+            )
+        );
+
+        saveButtonTexture = new Texture(
+            Gdx.files.internal(
+                "save_button.png"
+            )
+        );
+
+        startButtonTexture = new Texture(
+            Gdx.files.internal(
+                "start_button.png"
+            )
+        );
+
+        checklistButtonTexture = new Texture(
+            Gdx.files.internal(
+                "checklist_button.png"
+            )
+        );
+
+        returnButtonTexture = new Texture(
+            Gdx.files.internal(
+                "return_button.png"
+            )
+        );
+
+        // Background.
+        backgroundTexture.setFilter(
+            Texture.TextureFilter.Linear,
+            Texture.TextureFilter.Linear
+        );
+
+        // Character pixel art.
+        characterTexture.setFilter(
+            Texture.TextureFilter.Nearest,
+            Texture.TextureFilter.Nearest
+        );
+
+        // Title.
+        titleTexture.setFilter(
+            Texture.TextureFilter.Linear,
+            Texture.TextureFilter.Linear
+        );
+
+        // Button SAVE.
+        saveButtonTexture.setFilter(
+            Texture.TextureFilter.Linear,
+            Texture.TextureFilter.Linear
+        );
+
+        // Button START.
+        startButtonTexture.setFilter(
+            Texture.TextureFilter.Linear,
+            Texture.TextureFilter.Linear
+        );
+
+        // Button checklist.
+        checklistButtonTexture.setFilter(
+            Texture.TextureFilter.Linear,
+            Texture.TextureFilter.Linear
+        );
+
+        // Button return.
+        returnButtonTexture.setFilter(
+            Texture.TextureFilter.Linear,
+            Texture.TextureFilter.Linear
+        );
+    }
+
+    // =====================================================
+    // SCREEN SHOW
+    // =====================================================
+
     @Override
     public void show() {
 
-        Gdx.input.setInputProcessor(new InputAdapter() {
+        Gdx.input.setInputProcessor(
+            new InputAdapter() {
 
-            @Override
-            public boolean touchDown(
-                int screenX,
-                int screenY,
-                int pointer,
-                int button
-            ) {
+                @Override
+                public boolean touchDown(
+                    int screenX,
+                    int screenY,
+                    int pointer,
+                    int button
+                ) {
 
-                if (button != Input.Buttons.LEFT) {
-                    return false;
-                }
-
-                float x = screenX;
-                float y = Gdx.graphics.getHeight() - screenY;
-
-                handleTouch(x, y);
-
-                return true;
-            }
-
-            @Override
-            public boolean keyTyped(char character) {
-
-                if (!inputFocused || usernameSaved) {
-                    return false;
-                }
-
-                if (Character.isLetterOrDigit(character)
-                    || character == '_'
-                    || character == '-') {
-
-                    if (username.length() < MAX_USERNAME_LENGTH) {
-
-                        username += character;
-
-                        resetConfirmation();
+                    if (
+                        button != Input.Buttons.LEFT
+                    ) {
+                        return false;
                     }
 
+                    float x = screenX;
+
+                    float y =
+                        Gdx.graphics.getHeight()
+                            - screenY;
+
+                    handleTouch(x, y);
+
                     return true;
                 }
 
-                if (character == ' ') {
-                    message = "Username tidak boleh mengandung spasi.";
-                    messageColor = Color.ORANGE;
-                    return true;
-                }
+                @Override
+                public boolean keyTyped(char character) {
 
-                return false;
-            }
+                    if (
+                        !inputFocused
+                            || usernameSaved
+                    ) {
+                        return false;
+                    }
 
-            @Override
-            public boolean keyDown(int keycode) {
+                    if (
+                        Character.isLetterOrDigit(character)
+                            || character == '_'
+                            || character == '-'
+                    ) {
 
-                if (keycode == Input.Keys.BACKSPACE) {
+                        if (
+                            username.length()
+                                < MAX_USERNAME_LENGTH
+                        ) {
 
-                    if (inputFocused && !usernameSaved
-                        && !username.isEmpty()) {
+                            username += character;
 
-                        username = username.substring(
-                            0,
-                            username.length() - 1
+                            resetConfirmation();
+                        }
+
+                        return true;
+                    }
+
+                    if (character == ' ') {
+
+                        setMessage(
+                            "Username tidak boleh mengandung spasi.",
+                            Color.ORANGE
                         );
 
-                        resetConfirmation();
+                        return true;
                     }
 
-                    return true;
+                    return false;
                 }
 
-                if (keycode == Input.Keys.ENTER) {
+                @Override
+                public boolean keyDown(int keycode) {
 
-                    if (!usernameConfirmed) {
+                    // BACKSPACE.
+                    if (
+                        keycode == Input.Keys.BACKSPACE
+                    ) {
+
+                        if (
+                            inputFocused
+                                && !usernameSaved
+                                && !username.isEmpty()
+                        ) {
+
+                            username = username.substring(
+                                0,
+                                username.length() - 1
+                            );
+
+                            resetConfirmation();
+                        }
+
+                        return true;
+                    }
+
+                    // ENTER.
+                    if (
+                        keycode == Input.Keys.ENTER
+                    ) {
+
                         confirmUsername();
+
+                        return true;
                     }
 
-                    return true;
+                    // ESCAPE.
+                    if (
+                        keycode == Input.Keys.ESCAPE
+                    ) {
+
+                        returnToMainMenu();
+
+                        return true;
+                    }
+
+                    return false;
                 }
-
-                if (keycode == Input.Keys.ESCAPE) {
-
-                    returnToMainMenu();
-
-                    return true;
-                }
-
-                return false;
             }
-        });
+        );
     }
 
     private void setInputHandler() {
@@ -197,31 +358,51 @@ public class NewGameScreen extends ScreenAdapter {
         inputFocused = false;
     }
 
-    private void handleTouch(float x, float y) {
+    // =====================================================
+    // HANDLE MOUSE CLICK
+    // =====================================================
 
-        // Tombol Back.
-        if (contains(
-            x, y,
-            backX, backY,
-            backWidth, backHeight
-        )) {
+    private void handleTouch(
+        float x,
+        float y
+    ) {
+
+        // RETURN BUTTON.
+        if (
+            contains(
+                x,
+                y,
+                backX,
+                backY,
+                backWidth,
+                backHeight
+            )
+        ) {
 
             returnToMainMenu();
+
             return;
         }
 
-        // Area input username.
-        if (contains(
-            x, y,
-            inputX, inputY,
-            inputWidth, inputHeight
-        )) {
+        // USERNAME INPUT.
+        if (
+            contains(
+                x,
+                y,
+                inputX,
+                inputY,
+                inputWidth,
+                inputHeight
+            )
+        ) {
 
             if (!usernameSaved) {
 
                 inputFocused = true;
 
-                Gdx.input.setOnscreenKeyboardVisible(true);
+                Gdx.input.setOnscreenKeyboardVisible(
+                    true
+                );
 
                 message = "";
             }
@@ -229,34 +410,51 @@ public class NewGameScreen extends ScreenAdapter {
             return;
         }
 
-        // Tombol checklist.
-        if (contains(
-            x, y,
-            checkX, checkY,
-            checkWidth, checkHeight
-        )) {
+        // CHECKLIST BUTTON.
+        if (
+            contains(
+                x,
+                y,
+                checkX,
+                checkY,
+                checkWidth,
+                checkHeight
+            )
+        ) {
 
             confirmUsername();
+
             return;
         }
 
-        // Tombol SAVE.
-        if (contains(
-            x, y,
-            saveX, saveY,
-            saveWidth, saveHeight
-        )) {
+        // SAVE BUTTON.
+        if (
+            contains(
+                x,
+                y,
+                saveX,
+                saveY,
+                saveWidth,
+                saveHeight
+            )
+        ) {
 
             saveUsername();
+
             return;
         }
 
-        // Tombol START.
-        if (contains(
-            x, y,
-            startX, startY,
-            startWidth, startHeight
-        )) {
+        // START BUTTON.
+        if (
+            contains(
+                x,
+                y,
+                startX,
+                startY,
+                startWidth,
+                startHeight
+            )
+        ) {
 
             startGame();
         }
@@ -277,6 +475,10 @@ public class NewGameScreen extends ScreenAdapter {
             && y <= rectY + rectHeight;
     }
 
+    // =====================================================
+    // CONFIRM USERNAME
+    // =====================================================
+
     private void confirmUsername() {
 
         if (usernameSaved) {
@@ -295,9 +497,11 @@ public class NewGameScreen extends ScreenAdapter {
             return;
         }
 
-        if (playerDataManager.isUsernameRegistered(
-            cleanUsername
-        )) {
+        if (
+            playerDataManager.isUsernameRegistered(
+                cleanUsername
+            )
+        ) {
 
             setMessage(
                 "Username sudah terdaftar.",
@@ -309,8 +513,10 @@ public class NewGameScreen extends ScreenAdapter {
             return;
         }
 
-        if (playerDataManager.getPlayerCount()
-            >= PlayerDataManager.MAX_PLAYERS) {
+        if (
+            playerDataManager.getPlayerCount()
+                >= PlayerDataManager.MAX_PLAYERS
+        ) {
 
             setMessage(
                 "Maksimal 5 pemain sudah tercapai.",
@@ -330,6 +536,10 @@ public class NewGameScreen extends ScreenAdapter {
         );
     }
 
+    // =====================================================
+    // SAVE USERNAME
+    // =====================================================
+
     private void saveUsername() {
 
         if (usernameSaved) {
@@ -346,9 +556,10 @@ public class NewGameScreen extends ScreenAdapter {
             return;
         }
 
-        boolean saved = playerDataManager.registerUsername(
-            username
-        );
+        boolean saved =
+            playerDataManager.registerUsername(
+                username
+            );
 
         if (!saved) {
 
@@ -366,7 +577,9 @@ public class NewGameScreen extends ScreenAdapter {
 
         inputFocused = false;
 
-        Gdx.input.setOnscreenKeyboardVisible(false);
+        Gdx.input.setOnscreenKeyboardVisible(
+            false
+        );
 
         setMessage(
             "Username berhasil disimpan!",
@@ -374,6 +587,9 @@ public class NewGameScreen extends ScreenAdapter {
         );
     }
 
+    // =====================================================
+    // START GAME
+    // =====================================================
 
     private void startGame() {
 
@@ -387,98 +603,150 @@ public class NewGameScreen extends ScreenAdapter {
             return;
         }
 
-        // Menutup keyboard virtual.
-        Gdx.input.setOnscreenKeyboardVisible(false);
+        Gdx.input.setOnscreenKeyboardVisible(
+            false
+        );
 
-        // Melepaskan InputProcessor milik NewGameScreen.
         Gdx.input.setInputProcessor(null);
 
-        // Memulai permainan menggunakan username.
-        game.setScreen(new GameScreen(game, username));
+        game.setScreen(
+            new GameScreen(
+                game,
+                username
+            )
+        );
     }
 
+    // =====================================================
+    // RETURN TO MAIN MENU
+    // =====================================================
 
     private void returnToMainMenu() {
 
-        // Menutup keyboard virtual.
-        Gdx.input.setOnscreenKeyboardVisible(false);
+        Gdx.input.setOnscreenKeyboardVisible(
+            false
+        );
 
-        // Melepaskan InputProcessor milik NewGameScreen.
         Gdx.input.setInputProcessor(null);
 
-        // Kembali ke Main Menu.
-        game.setScreen(new MainMenuScreen(game));
+        game.setScreen(
+            new MainMenuScreen(game)
+        );
     }
 
+    // =====================================================
+    // RESET CONFIRMATION
+    // =====================================================
 
     private void resetConfirmation() {
 
         usernameConfirmed = false;
 
         message = "";
+
         messageColor = Color.WHITE;
     }
 
-    private void setMessage(String text, Color color) {
+    private void setMessage(
+        String text,
+        Color color
+    ) {
 
         message = text;
+
         messageColor = color;
     }
+
+    // =====================================================
+    // RENDER
+    // =====================================================
 
     @Override
     public void render(float delta) {
 
         Gdx.gl.glClearColor(
-            0.05f,
-            0.05f,
-            0.12f,
+            0f,
+            0f,
+            0f,
             1f
         );
 
-        Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
+        Gdx.gl.glClear(
+            GL20.GL_COLOR_BUFFER_BIT
+        );
 
         camera.update();
 
-        shapeRenderer.setProjectionMatrix(camera.combined);
+        shapeRenderer.setProjectionMatrix(
+            camera.combined
+        );
+
+        game.getBatch().setProjectionMatrix(
+            camera.combined
+        );
 
         drawBackground();
 
         drawInterface();
-
     }
+
+    // =====================================================
+    // DRAW BACKGROUND
+    // =====================================================
 
     private void drawBackground() {
 
-        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+        // Background image.
+        game.getBatch().begin();
 
-        shapeRenderer.setColor(
-            new Color(0.08f, 0.10f, 0.18f, 1f)
+        game.getBatch().setColor(
+            Color.WHITE
         );
 
-        shapeRenderer.rect(
-            0,
-            0,
+        game.getBatch().draw(
+            backgroundTexture,
+            0f,
+            0f,
             Gdx.graphics.getWidth(),
             Gdx.graphics.getHeight()
         );
 
-        // Panel utama.
+        game.getBatch().end();
+
+        // Overlay gelap.
+        Gdx.gl.glEnable(
+            GL20.GL_BLEND
+        );
+
+        Gdx.gl.glBlendFunc(
+            GL20.GL_SRC_ALPHA,
+            GL20.GL_ONE_MINUS_SRC_ALPHA
+        );
+
+        shapeRenderer.begin(
+            ShapeRenderer.ShapeType.Filled
+        );
+
         shapeRenderer.setColor(
-            new Color(0.13f, 0.16f, 0.25f, 1f)
+            0f,
+            0f,
+            0f,
+            0.58f
         );
 
         shapeRenderer.rect(
-            panelX,
-            panelY,
-            panelWidth,
-            panelHeight
+            0f,
+            0f,
+            Gdx.graphics.getWidth(),
+            Gdx.graphics.getHeight()
         );
 
-        // Area input username.
+        // Panel input username.
         shapeRenderer.setColor(
-            inputFocused
-                ? new Color(0.25f, 0.35f, 0.50f, 1f)
-                : new Color(0.20f, 0.23f, 0.32f, 1f)
+            0.30f,
+            0.45f,
+            0.60f,
+            0.96f
         );
 
         shapeRenderer.rect(
@@ -488,141 +756,143 @@ public class NewGameScreen extends ScreenAdapter {
             inputHeight
         );
 
-        // Tombol checklist.
+        shapeRenderer.end();
+
+        // Border input.
+        shapeRenderer.begin(
+            ShapeRenderer.ShapeType.Line
+        );
+
         shapeRenderer.setColor(
-            usernameConfirmed
-                ? Color.GREEN
-                : new Color(0.25f, 0.55f, 0.85f, 1f)
+            0.86f,
+            0.88f,
+            0.90f,
+            1f
         );
 
         shapeRenderer.rect(
+            inputX,
+            inputY,
+            inputWidth,
+            inputHeight
+        );
+
+        shapeRenderer.end();
+
+        Gdx.gl.glDisable(
+            GL20.GL_BLEND
+        );
+    }
+
+    // =====================================================
+    // DRAW INTERFACE
+    // =====================================================
+
+    private void drawInterface() {
+
+        game.getBatch().begin();
+
+        game.getBatch().setColor(
+            Color.WHITE
+        );
+
+        // TITLE.
+        game.getBatch().draw(
+            titleTexture,
+            titleX,
+            titleY,
+            titleWidth,
+            titleHeight
+        );
+
+        // CHARACTER.
+        game.getBatch().draw(
+            characterTexture,
+            characterX,
+            characterY,
+            characterWidth,
+            characterHeight
+        );
+
+        // CHECKLIST BUTTON.
+        game.getBatch().draw(
+            checklistButtonTexture,
             checkX,
             checkY,
             checkWidth,
             checkHeight
         );
 
-        // Tombol SAVE.
-        shapeRenderer.setColor(
-            usernameConfirmed && !usernameSaved
-                ? new Color(0.15f, 0.55f, 0.35f, 1f)
-                : Color.DARK_GRAY
-        );
-
-        shapeRenderer.rect(
+        // SAVE BUTTON.
+        game.getBatch().draw(
+            saveButtonTexture,
             saveX,
             saveY,
             saveWidth,
             saveHeight
         );
 
-        // Tombol START.
-        shapeRenderer.setColor(
-            usernameSaved
-                ? new Color(0.10f, 0.65f, 0.35f, 1f)
-                : Color.DARK_GRAY
-        );
-
-        shapeRenderer.rect(
+        // START BUTTON.
+        game.getBatch().draw(
+            startButtonTexture,
             startX,
             startY,
             startWidth,
             startHeight
         );
 
-        // Tombol Back.
-        shapeRenderer.setColor(
-            new Color(0.65f, 0.20f, 0.25f, 1f)
-        );
-
-        shapeRenderer.rect(
+        // RETURN BUTTON.
+        game.getBatch().draw(
+            returnButtonTexture,
             backX,
             backY,
             backWidth,
             backHeight
         );
 
-        shapeRenderer.end();
-    }
+        // USERNAME TEXT.
+        String displayedUsername =
+            username.isEmpty()
+                ? "Username..."
+                : username;
 
-    private void drawInterface() {
-
-        game.getBatch().setProjectionMatrix(camera.combined);
-
-        game.getBatch().begin();
-
-        drawCentered(
-            "NEW GAME",
-            panelY + panelHeight - 55f,
-            2f,
-            Color.WHITE
+        font.getData().setScale(
+            1.35f
         );
-
-        drawCentered(
-            "Enter your username",
-            inputY + inputHeight + 35f,
-            1f,
-            Color.LIGHT_GRAY
-        );
-
-        String displayedUsername = username.isEmpty()
-            ? "Username..."
-            : username;
 
         font.setColor(
-            username.isEmpty()
-                ? Color.GRAY
-                : Color.WHITE
+            Color.WHITE
         );
-
-        font.getData().setScale(1.2f);
 
         font.draw(
             game.getBatch(),
             displayedUsername,
-            inputX + 15f,
-            inputY + 32f
+            inputX + inputWidth * 0.025f,
+            inputY + inputHeight * 0.62f
         );
 
-        font.getData().setScale(1f);
+        font.getData().setScale(
+            1f
+        );
 
-        drawCentered(
-            usernameConfirmed ? "OK" : "✓",
-            checkY + checkHeight / 2f + 8f,
-            1.5f,
+        font.setColor(
             Color.WHITE
         );
 
-        drawCentered(
-            "SAVE",
-            saveY + saveHeight / 2f + 8f,
-            1.2f,
-            Color.WHITE
-        );
-
-        drawCentered(
-            "START",
-            startY + startHeight / 2f + 8f,
-            1.2f,
-            Color.WHITE
-        );
-
-        drawCentered(
-            "BACK",
-            backY + backHeight / 2f + 8f,
-            1f,
-            Color.WHITE
-        );
-
+        // STATUS MESSAGE.
         drawCentered(
             message,
-            panelY + 45f,
+            panelY + 25f,
             0.85f,
             messageColor
         );
 
         game.getBatch().end();
     }
+
+    // =====================================================
+    // DRAW CENTERED TEXT
+    // =====================================================
 
     private void drawCentered(
         String text,
@@ -631,19 +901,29 @@ public class NewGameScreen extends ScreenAdapter {
         Color color
     ) {
 
-        if (text == null || text.isEmpty()) {
+        if (
+            text == null
+                || text.isEmpty()
+        ) {
             return;
         }
 
-        font.getData().setScale(scale);
+        font.getData().setScale(
+            scale
+        );
 
-        font.setColor(color);
+        font.setColor(
+            color
+        );
 
-        layout.setText(font, text);
+        layout.setText(
+            font,
+            text
+        );
 
-        float x = (
-            Gdx.graphics.getWidth() - layout.width
-        ) / 2f;
+        float x =
+            (Gdx.graphics.getWidth()
+                - layout.width) / 2f;
 
         font.draw(
             game.getBatch(),
@@ -652,92 +932,204 @@ public class NewGameScreen extends ScreenAdapter {
             y
         );
 
-        font.getData().setScale(1f);
+        font.getData().setScale(
+            1f
+        );
 
-        font.setColor(Color.WHITE);
+        font.setColor(
+            Color.WHITE
+        );
     }
 
-    private void calculateLayout(int width, int height) {
+    // =====================================================
+    // CALCULATE LAYOUT
+    // =====================================================
 
-        panelWidth = Math.min(520f, width - 40f);
+    private void calculateLayout(
+        int width,
+        int height
+    ) {
 
-        panelHeight = Math.min(430f, height - 40f);
+        // Panel digunakan sebagai referensi pesan status.
+        panelWidth =
+            width * 0.60f;
 
-        panelX = (width - panelWidth) / 2f;
+        panelHeight =
+            height * 0.72f;
 
-        panelY = (height - panelHeight) / 2f;
+        panelX =
+            width * 0.20f;
 
-        // Username input.
-        inputWidth = panelWidth - 130f;
-        inputHeight = 50f;
+        panelY =
+            height * 0.08f;
 
-        inputX = panelX + 30f;
-        inputY = panelY + panelHeight - 180f;
+        // TITLE.
+        titleWidth =
+            width * 0.62f;
 
-        // Checklist.
-        checkWidth = 55f;
-        checkHeight = 50f;
+        titleHeight =
+            titleWidth
+                * titleTexture.getHeight()
+                / titleTexture.getWidth();
 
-        checkX = panelX + panelWidth - 85f;
-        checkY = inputY;
+        titleX =
+            width * 0.18f;
 
-        // SAVE.
-        saveWidth = 160f;
-        saveHeight = 45f;
+        titleY =
+            height - titleHeight;
 
-        saveX = (width - saveWidth) / 2f;
-        saveY = panelY + 120f;
+        // CHARACTER.
+        characterWidth =
+            width * 0.16f;
 
-        // START.
-        startWidth = 160f;
-        startHeight = 45f;
+        characterHeight =
+            height * 0.61f;
 
-        startX = (width - startWidth) / 2f;
-        startY = panelY + 60f;
+        characterX =
+            width * 0.015f;
 
-        // BACK.
-        backWidth = 75f;
-        backHeight = 35f;
+        characterY =
+            height * 0.045f;
 
-        backX = width - backWidth - 20f;
-        backY = height - backHeight - 20f;
+        // USERNAME INPUT.
+        inputWidth =
+            width * 0.565f;
+
+        inputHeight =
+            height * 0.087f;
+
+        inputX =
+            width * 0.164f;
+
+        inputY =
+            height * 0.65f;
+
+        // CHECKLIST BUTTON.
+        checkWidth =
+            width * 0.078f;
+
+        checkHeight =
+            height * 0.087f;
+
+        checkX =
+            width * 0.74f;
+
+        checkY =
+            inputY;
+
+        // SAVE BUTTON.
+        saveWidth =
+            width * 0.252f;
+
+        saveHeight =
+            height * 0.088f;
+
+        saveX =
+            width * 0.347f;
+
+        saveY =
+            height * 0.49f;
+
+        // START BUTTON.
+        startWidth =
+            saveWidth;
+
+        startHeight =
+            height * 0.088f;
+
+        startX =
+            saveX;
+
+        startY =
+            height * 0.36f;
+
+        // RETURN BUTTON.
+        backWidth =
+            width * 0.10f;
+
+        backHeight =
+            height * 0.09f;
+
+        backX =
+            width * 0.90f;
+
+        backY =
+            height * 0.90f;
     }
+
+    // =====================================================
+    // RESIZE
+    // =====================================================
 
     @Override
-    public void resize(int width, int height) {
+    public void resize(
+        int width,
+        int height
+    ) {
 
-        if (width <= 0 || height <= 0) {
+        if (
+            width <= 0
+                || height <= 0
+        ) {
             return;
         }
 
-        camera.setToOrtho(false, width, height);
+        camera.setToOrtho(
+            false,
+            width,
+            height
+        );
 
         camera.update();
 
-        calculateLayout(width, height);
+        calculateLayout(
+            width,
+            height
+        );
     }
 
+    // =====================================================
+    // HIDE
+    // =====================================================
 
     @Override
     public void hide() {
 
-        // Menutup keyboard virtual.
-        Gdx.input.setOnscreenKeyboardVisible(false);
+        Gdx.input.setOnscreenKeyboardVisible(
+            false
+        );
 
-        // Melepaskan InputProcessor.
-        Gdx.input.setInputProcessor(null);
+        Gdx.input.setInputProcessor(
+            null
+        );
 
-        // Membersihkan resource Screen.
         dispose();
     }
+
+    // =====================================================
+    // DISPOSE
+    // =====================================================
 
     @Override
     public void dispose() {
 
-        // Mencegah resource dibuang lebih dari sekali.
         if (disposed) {
             return;
         }
+
+        backgroundTexture.dispose();
+
+        characterTexture.dispose();
+
+        titleTexture.dispose();
+
+        saveButtonTexture.dispose();
+
+        startButtonTexture.dispose();
+
+        checklistButtonTexture.dispose();
+
+        returnButtonTexture.dispose();
 
         shapeRenderer.dispose();
 
