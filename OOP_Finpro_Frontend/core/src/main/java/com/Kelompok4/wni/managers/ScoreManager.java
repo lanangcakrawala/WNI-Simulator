@@ -17,6 +17,9 @@ public class ScoreManager {
     }
 
     public void applyObject(FallingObject.Type type) {
+        if (type == null) {
+            return;
+        }
 
         balance += type.getBalanceChange();
         score = Math.max(0, score + 1);
