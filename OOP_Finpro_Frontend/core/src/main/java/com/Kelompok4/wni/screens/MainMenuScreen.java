@@ -4,30 +4,78 @@ package com.Kelompok4.wni.screens;
 import com.Kelompok4.wni.WNISimulatorGame;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
+import com.badlogic.gdx.InputAdapter;
+import com.badlogic.gdx.InputProcessor;
 import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
-import com.badlogic.gdx.graphics.g2d.BitmapFont;
-import com.badlogic.gdx.graphics.g2d.GlyphLayout;
+import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 
-// Mengatur tampilan dan navigasi menu utama
+/**
+ * MainMenuScreen
+ *
+ * Mengatur tampilan dan navigasi menu utama WNI Simulator.
+ *
+ * Fitur:
+ * - Background menggunakan asset wni-simulator_background.png
+ * - Karakter menggunakan asset karakter_dpr.png
+ * - Judul menggunakan asset wni-simulator_title.png
+ * - Tombol New Game dan Continue menggunakan asset gambar
+ * - Navigasi menggunakan keyboard dan mouse
+ */
 public class MainMenuScreen extends ScreenAdapter {
 
-    // Menghubungkan MainMenuScreen dengan game utama
+    // Menghubungkan MainMenuScreen dengan game utama.
     private final WNISimulatorGame game;
 
-    // Mengatur sudut pandang kamera
+    // Kamera untuk mengatur tampilan menu.
     private final OrthographicCamera camera;
 
-    // Menghitung ukuran teks
-    private final GlyphLayout layout;
+    // Texture untuk seluruh asset Main Menu.
+    private final Texture backgroundTexture;
+    private final Texture characterTexture;
+    private final Texture titleTexture;
+    private final Texture newGameButtonTexture;
+    private final Texture continueButtonTexture;
 
-    // Constructor MainMenuScreen
+    // Input handler untuk mouse dan keyboard.
+    private InputAdapter inputAdapter;
+
+    // Posisi dan ukuran asset.
+    private float titleX;
+    private float titleY;
+    private float titleWidth;
+    private float titleHeight;
+
+    private float characterX;
+    private float characterY;
+    private float characterWidth;
+    private float characterHeight;
+
+    private float newGameX;
+    private float newGameY;
+    private float newGameWidth;
+    private float newGameHeight;
+
+    private float continueX;
+    private float continueY;
+    private float continueWidth;
+    private float continueHeight;
+
+    // Mencegah resource dibuang lebih dari sekali.
+    private boolean disposed = false;
+
+    /**
+     * Constructor MainMenuScreen.
+     *
+     * Memuat seluruh asset dan menyiapkan kamera.
+     */
     public MainMenuScreen(WNISimulatorGame game) {
 
         this.game = game;
 
-        // Membuat kamera untuk tampilan menu
+        // Membuat kamera.
         camera = new OrthographicCamera();
 
         camera.setToOrtho(
@@ -36,128 +84,448 @@ public class MainMenuScreen extends ScreenAdapter {
             Gdx.graphics.getHeight()
         );
 
-        // Membuat pengatur ukuran teks
-        layout = new GlyphLayout();
+        // Memuat background.
+        backgroundTexture = new Texture(
+            Gdx.files.internal(
+                "wni-simulator_background.png"
+            )
+        );
+
+        // Memuat karakter DPR.
+        characterTexture = new Texture(
+            Gdx.files.internal(
+                "karakter_dpr.png"
+            )
+        );
+
+        // Memuat asset judul.
+        titleTexture = new Texture(
+            Gdx.files.internal(
+                "wni-simulator_title.png"
+            )
+        );
+
+        // Memuat tombol New Game.
+        newGameButtonTexture = new Texture(
+            Gdx.files.internal(
+                "NewGame_Button.png"
+            )
+        );
+
+        // Memuat tombol Continue.
+        continueButtonTexture = new Texture(
+            Gdx.files.internal(
+                "Continue_Button.png"
+            )
+        );
+
+        // Mengatur filter texture agar tampilan lebih halus.
+        backgroundTexture.setFilter(
+            Texture.TextureFilter.Linear,
+            Texture.TextureFilter.Linear
+        );
+
+        characterTexture.setFilter(
+            Texture.TextureFilter.Nearest,
+            Texture.TextureFilter.Nearest
+        );
+
+        titleTexture.setFilter(
+            Texture.TextureFilter.Linear,
+            Texture.TextureFilter.Linear
+        );
+
+        newGameButtonTexture.setFilter(
+            Texture.TextureFilter.Linear,
+            Texture.TextureFilter.Linear
+        );
+
+        continueButtonTexture.setFilter(
+            Texture.TextureFilter.Linear,
+            Texture.TextureFilter.Linear
+        );
+
+        // Menghitung posisi dan ukuran asset.
+        calculateLayout(
+            Gdx.graphics.getWidth(),
+            Gdx.graphics.getHeight()
+        );
     }
 
-    // Menggambar tampilan menu setiap frame
+    /**
+     * Dipanggil ketika MainMenuScreen mulai ditampilkan.
+     *
+     * Mengatur input mouse dan keyboard.
+     */
+    @Override
+    public void show() {
+
+        inputAdapter = new InputAdapter() {
+
+            /**
+             * Menangani klik mouse.
+             */
+            @Override
+            public boolean touchDown(
+                int screenX,
+                int screenY,
+                int pointer,
+                int button
+            ) {
+
+                // Hanya menerima klik kiri.
+                if (button != Input.Buttons.LEFT) {
+                    return false;
+                }
+
+                // Mengubah koordinat layar menjadi koordinat game.
+                float x = screenX;
+
+                float y = Gdx.graphics.getHeight()
+                    - screenY;
+
+                // Memeriksa tombol New Game.
+                if (contains(
+                    x,
+                    y,
+                    newGameX,
+                    newGameY,
+                    newGameWidth,
+                    newGameHeight
+                )) {
+
+                    openNewGame();
+
+                    return true;
+                }
+
+                // Memeriksa tombol Continue.
+                if (contains(
+                    x,
+                    y,
+                    continueX,
+                    continueY,
+                    continueWidth,
+                    continueHeight
+                )) {
+
+                    openContinue();
+
+                    return true;
+                }
+
+                return false;
+            }
+
+            /**
+             * Menangani input keyboard.
+             */
+            @Override
+            public boolean keyDown(int keycode) {
+
+                // N atau ENTER untuk New Game.
+                if (
+                    keycode == Input.Keys.N
+                        || keycode == Input.Keys.ENTER
+                ) {
+
+                    openNewGame();
+
+                    return true;
+                }
+
+                // C untuk Continue.
+                if (keycode == Input.Keys.C) {
+
+                    openContinue();
+
+                    return true;
+                }
+
+                return false;
+            }
+        };
+
+        // Mengaktifkan input handler.
+        Gdx.input.setInputProcessor(inputAdapter);
+    }
+
+    /**
+     * Menggambar tampilan Main Menu setiap frame.
+     */
     @Override
     public void render(float delta) {
 
-        // Membersihkan layar dengan warna background gelap
-        Gdx.gl.glClearColor(0.05f, 0.05f, 0.12f, 1f);
+        // Membersihkan layar.
+        Gdx.gl.glClearColor(
+            0f,
+            0f,
+            0f,
+            1f
+        );
 
-        Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
+        Gdx.gl.glClear(
+            GL20.GL_COLOR_BUFFER_BIT
+        );
 
-        // Memperbarui kamera
+        // Memperbarui kamera.
         camera.update();
 
-        // Mengatur kamera untuk SpriteBatch
-        game.getBatch().setProjectionMatrix(camera.combined);
+        // Mengatur projection matrix SpriteBatch.
+        SpriteBatch batch = game.getBatch();
 
-        // Memulai proses menggambar teks
-        game.getBatch().begin();
-
-        float height = Gdx.graphics.getHeight();
-
-        // Menampilkan judul permainan
-        drawCentered(
-            "WNI SIMULATOR",
-            height * 0.70f,
-            2.5f
+        batch.setProjectionMatrix(
+            camera.combined
         );
 
-        // Menampilkan subtitle
-        drawCentered(
-            "Simulator Kehidupan Finansial",
-            height * 0.56f,
-            1.2f
+        // Memulai proses menggambar.
+        batch.begin();
+
+        // Mengembalikan warna batch ke putih.
+        batch.setColor(
+            1f,
+            1f,
+            1f,
+            1f
         );
 
-        // Menampilkan pilihan New Game
-        drawCentered(
-            "N / ENTER - NEW GAME",
-            height * 0.38f,
-            1.3f
+        // 1. Menggambar background.
+        batch.draw(
+            backgroundTexture,
+            0,
+            0,
+            Gdx.graphics.getWidth(),
+            Gdx.graphics.getHeight()
         );
 
-        // Menampilkan pilihan Continue
-        drawCentered(
-            "C - CONTINUE",
-            height * 0.28f,
-            1.3f
+        // 2. Menggambar karakter DPR.
+        batch.draw(
+            characterTexture,
+            characterX,
+            characterY,
+            characterWidth,
+            characterHeight
         );
 
-        // Menampilkan petunjuk navigasi
-        drawCentered(
-            "Pilih mode permainan menggunakan keyboard",
-            height * 0.17f,
-            0.9f
+        // 3. Menggambar judul WNI Simulator.
+        batch.draw(
+            titleTexture,
+            titleX,
+            titleY,
+            titleWidth,
+            titleHeight
         );
 
-        // Mengakhiri proses menggambar
-        game.getBatch().end();
+        // 4. Menggambar tombol New Game.
+        batch.draw(
+            newGameButtonTexture,
+            newGameX,
+            newGameY,
+            newGameWidth,
+            newGameHeight
+        );
 
-        // Membuka NewGameScreen ketika N atau ENTER ditekan
-        if (
-            Gdx.input.isKeyJustPressed(Input.Keys.N)
-                || Gdx.input.isKeyJustPressed(Input.Keys.ENTER)
-        ) {
+        // 5. Menggambar tombol Continue.
+        batch.draw(
+            continueButtonTexture,
+            continueX,
+            continueY,
+            continueWidth,
+            continueHeight
+        );
 
-            game.setScreen(new NewGameScreen(game));
-
-            // Membuka ContinueScreen ketika C ditekan
-        } else if (
-            Gdx.input.isKeyJustPressed(Input.Keys.C)
-        ) {
-
-            game.setScreen(new ContinueScreen(game));
-        }
+        // Mengakhiri proses menggambar.
+        batch.end();
     }
 
-    // Menggambar teks pada posisi horizontal di tengah layar
-    private void drawCentered(
-        String text,
+    /**
+     * Membuka NewGameScreen.
+     */
+    private void openNewGame() {
+
+        game.setScreen(
+            new NewGameScreen(game)
+        );
+    }
+
+    /**
+     * Membuka ContinueScreen.
+     */
+    private void openContinue() {
+
+        game.setScreen(
+            new ContinueScreen(game)
+        );
+    }
+
+    /**
+     * Memeriksa apakah posisi klik berada
+     * di dalam area tombol.
+     */
+    private boolean contains(
+        float x,
         float y,
-        float scale
+        float rectX,
+        float rectY,
+        float rectWidth,
+        float rectHeight
     ) {
 
-        // Mengambil font dari game utama
-        BitmapFont font = game.getFont();
-
-        // Mengatur ukuran font
-        font.getData().setScale(scale);
-
-        // Menghitung ukuran teks
-        layout.setText(font, text);
-
-        // Menghitung posisi horizontal agar teks berada di tengah
-        float x = (
-            Gdx.graphics.getWidth() - layout.width
-        ) / 2f;
-
-        // Menggambar teks
-        font.draw(
-            game.getBatch(),
-            text,
-            x,
-            y
-        );
-
-        // Mengembalikan ukuran font ke ukuran normal
-        font.getData().setScale(1f);
+        return x >= rectX
+            && x <= rectX + rectWidth
+            && y >= rectY
+            && y <= rectY + rectHeight;
     }
 
-    // Menyesuaikan kamera ketika ukuran jendela berubah
+    /**
+     * Mengatur posisi dan ukuran asset
+     * berdasarkan ukuran window.
+     */
+    private void calculateLayout(
+        int width,
+        int height
+    ) {
+
+        // ---------------------------------
+        // TITLE
+        // ---------------------------------
+
+        // Lebar judul sekitar 81% lebar layar.
+        titleWidth = width * 0.81f;
+
+        // Menjaga rasio asli asset judul.
+        titleHeight = titleWidth
+            * titleTexture.getHeight()
+            / titleTexture.getWidth();
+
+        // Posisi judul di bagian atas layar.
+        titleX = (width - titleWidth) / 2f;
+
+        titleY = height * 0.63f;
+
+
+        // ---------------------------------
+        // CHARACTER
+        // ---------------------------------
+
+        // Ukuran karakter sekitar 8% lebar layar.
+        characterWidth = width * 0.08f;
+
+        // Menjaga rasio asli karakter.
+        characterHeight = characterWidth
+            * characterTexture.getHeight()
+            / characterTexture.getWidth();
+
+        // Posisi karakter di kiri bawah.
+        characterX = width * 0.12f;
+
+        characterY = height * 0.045f;
+
+
+        // ---------------------------------
+        // NEW GAME BUTTON
+        // ---------------------------------
+
+        // Lebar tombol sekitar 30% lebar layar.
+        newGameWidth = width * 0.30f;
+
+        // Menjaga rasio asli tombol.
+        newGameHeight = newGameWidth
+            * newGameButtonTexture.getHeight()
+            / newGameButtonTexture.getWidth();
+
+        // Posisi tombol di tengah layar.
+        newGameX = (width - newGameWidth) / 2f;
+
+        newGameY = height * 0.385f;
+
+
+        // ---------------------------------
+        // CONTINUE BUTTON
+        // ---------------------------------
+
+        // Lebar tombol sama dengan New Game.
+        continueWidth = width * 0.30f;
+
+        // Menjaga rasio asli tombol.
+        continueHeight = continueWidth
+            * continueButtonTexture.getHeight()
+            / continueButtonTexture.getWidth();
+
+        // Posisi tombol di tengah layar.
+        continueX = (width - continueWidth) / 2f;
+
+        continueY = height * 0.245f;
+    }
+
+    /**
+     * Menyesuaikan tampilan ketika ukuran
+     * window berubah.
+     */
     @Override
-    public void resize(int width, int height) {
+    public void resize(
+        int width,
+        int height
+    ) {
 
         if (width <= 0 || height <= 0) {
             return;
         }
 
-        camera.setToOrtho(false, width, height);
+        // Memperbarui kamera.
+        camera.setToOrtho(
+            false,
+            width,
+            height
+        );
 
         camera.update();
+
+        // Menghitung ulang posisi asset.
+        calculateLayout(
+            width,
+            height
+        );
+    }
+
+    /**
+     * Melepaskan input handler ketika
+     * MainMenuScreen tidak lagi ditampilkan.
+     */
+    @Override
+    public void hide() {
+
+        InputProcessor currentProcessor =
+            Gdx.input.getInputProcessor();
+
+        // Hanya melepaskan input handler
+        // milik MainMenuScreen.
+        if (currentProcessor == inputAdapter) {
+
+            Gdx.input.setInputProcessor(null);
+        }
+    }
+
+    /**
+     * Membersihkan seluruh texture.
+     */
+    @Override
+    public void dispose() {
+
+        if (disposed) {
+            return;
+        }
+
+        backgroundTexture.dispose();
+
+        characterTexture.dispose();
+
+        titleTexture.dispose();
+
+        newGameButtonTexture.dispose();
+
+        continueButtonTexture.dispose();
+
+        disposed = true;
     }
 }
