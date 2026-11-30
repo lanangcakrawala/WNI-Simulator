@@ -6,6 +6,24 @@ import com.badlogic.gdx.utils.Array;
 
 public class CollisionManager {
 
+    private CollisionEffectStrategy effectStrategy;
+
+    public CollisionManager() {
+        this(new DefaultCollisionEffectStrategy());
+    }
+
+    public CollisionManager(CollisionEffectStrategy effectStrategy) {
+        this.effectStrategy = effectStrategy != null
+            ? effectStrategy
+            : new DefaultCollisionEffectStrategy();
+    }
+
+    public void setEffectStrategy(CollisionEffectStrategy effectStrategy) {
+        if (effectStrategy != null) {
+            this.effectStrategy = effectStrategy;
+        }
+    }
+
     public void checkCollisions(
         Player player,
         Array<FallingObject> objects,
@@ -16,7 +34,6 @@ public class CollisionManager {
             return;
         }
 
-        // Iterasi dari belakang ke depan (aman untuk penghapusan elemen Array libGDX)
         for (int i = objects.size - 1; i >= 0; i--) {
             FallingObject object = objects.get(i);
             if (object == null) {
@@ -24,27 +41,28 @@ public class CollisionManager {
                 continue;
             }
 
-            // 1. Cek jika Player berhasil menangkap objek
-            if (isColliding(player, object)) {
-                if (scoreManager != null && object.getType() != null) {
-                    scoreManager.applyObject(object.getType());
-                }
+            boolean caught = isColliding(player, object);
+            boolean outOfScreen = !caught && object.isOutOfScreen();
 
-                if (objectsToRecycle != null) {
-                    objectsToRecycle.add(object);
+            if (caught || outOfScreen) {
+                if (caught) {
+                    effectStrategy.onObjectCaught(object, scoreManager);
                 }
-
-                objects.removeIndex(i);
-            }
-            // 2. Cek jika objek jatuh melewati batas bawah layar (keluar layar)
-            else if (object.isOutOfScreen()) {
-                if (objectsToRecycle != null) {
-                    objectsToRecycle.add(object);
-                }
-
-                objects.removeIndex(i);
+                recycleObject(object, objects, objectsToRecycle, i);
             }
         }
+    }
+
+    private void recycleObject(
+        FallingObject object,
+        Array<FallingObject> objects,
+        Array<FallingObject> objectsToRecycle,
+        int index
+    ) {
+        if (objectsToRecycle != null) {
+            objectsToRecycle.add(object);
+        }
+        objects.removeIndex(index);
     }
 
     public boolean isColliding(Player player, FallingObject object) {
