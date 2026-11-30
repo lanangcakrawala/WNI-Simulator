@@ -21,6 +21,8 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.graphics.Color;
 import com.Kelompok4.wni.commands.GameInputHandler;
 
+import com.Kelompok4.wni.managers.LeaderboardClient;
+
 import java.util.Locale;
 
 public class GameScreen extends ScreenAdapter {
@@ -30,6 +32,9 @@ public class GameScreen extends ScreenAdapter {
 
     private static final float OBJECT_DRAW_WIDTH = 95f;
     private static final float OBJECT_DRAW_HEIGHT = 55f;
+
+    private final LeaderboardClient leaderboardClient;
+    private boolean scoreSubmissionAttempted = false;
 
     private final WNISimulatorGame game;
     private final OrthographicCamera camera;
@@ -72,6 +77,8 @@ public class GameScreen extends ScreenAdapter {
 
         // Membuat pengelola data pemain.
         playerDataManager = new PlayerDataManager();
+
+        leaderboardClient = new LeaderboardClient();
 
         // Membuat GameController.
         controller = new GameController(new ObjectFactory());
@@ -157,6 +164,19 @@ public class GameScreen extends ScreenAdapter {
             Gdx.graphics.getWidth(),
             Gdx.graphics.getHeight()
         );
+
+        // Mengatur ulang status pengiriman ketika permainan dimulai kembali.
+        if (controller.getGameState() == GameState.PLAYING) {
+            scoreSubmissionAttempted = false;
+        }
+
+        // Mengirim hasil permainan ketika Game Over.
+        if (
+            controller.getGameState() == GameState.GAME_OVER
+                && !scoreSubmissionAttempted
+        ) {
+            submitFinalScore();
+        }
 
         Gdx.gl.glClearColor(0f, 0f, 0f, 1f);
 
@@ -556,6 +576,46 @@ public class GameScreen extends ScreenAdapter {
             shapeRenderer.dispose();
         }
         disposed = true;
+    }
+
+    private void submitFinalScore() {
+
+        if (username == null || username.trim().isEmpty()) {
+            Gdx.app.error(
+                "Leaderboard",
+                "Username tidak tersedia."
+            );
+            return;
+        }
+
+        // Mencegah pengiriman berulang setiap frame.
+        scoreSubmissionAttempted = true;
+
+        leaderboardClient.submitScore(
+            username,
+            controller.getScore(),
+            controller.getBalance(),
+            controller.getElapsedTime(),
+
+            new LeaderboardClient.SubmitCallback() {
+
+                @Override
+                public void onSuccess(String response) {
+                    Gdx.app.log(
+                        "Leaderboard",
+                        "Skor berhasil dikirim: " + response
+                    );
+                }
+
+                @Override
+                public void onFailure(String message) {
+                    Gdx.app.error(
+                        "Leaderboard",
+                        "Gagal mengirim skor: " + message
+                    );
+                }
+            }
+        );
     }
 
     private void drawHitboxes() {

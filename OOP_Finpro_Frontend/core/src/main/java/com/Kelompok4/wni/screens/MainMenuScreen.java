@@ -11,12 +11,13 @@ import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 
 /**
  * MainMenuScreen
- *
+
  * Mengatur tampilan dan navigasi menu utama WNI Simulator.
- *
+
  * Fitur:
  * - Background menggunakan asset wni-simulator_background.png
  * - Karakter menggunakan asset karakter_dpr.png
@@ -28,6 +29,12 @@ public class MainMenuScreen extends ScreenAdapter {
 
     // Menghubungkan MainMenuScreen dengan game utama.
     private final WNISimulatorGame game;
+
+    // Posisi dan ukuran tombol Leaderboard.
+    private float leaderboardX;
+    private float leaderboardY;
+    private float leaderboardWidth;
+    private float leaderboardHeight;
 
     // Kamera untuk mengatur tampilan menu.
     private final OrthographicCamera camera;
@@ -214,6 +221,21 @@ public class MainMenuScreen extends ScreenAdapter {
                     return true;
                 }
 
+                // Memeriksa tombol Leaderboard.
+                if (contains(
+                    x,
+                    y,
+                    leaderboardX,
+                    leaderboardY,
+                    leaderboardWidth,
+                    leaderboardHeight
+                )) {
+
+                    openLeaderboard();
+
+                    return true;
+                }
+
                 return false;
             }
 
@@ -238,6 +260,14 @@ public class MainMenuScreen extends ScreenAdapter {
                 if (keycode == Input.Keys.C) {
 
                     openContinue();
+
+                    return true;
+                }
+
+                // L untuk membuka Leaderboard.
+                if (keycode == Input.Keys.L) {
+
+                    openLeaderboard();
 
                     return true;
                 }
@@ -334,6 +364,31 @@ public class MainMenuScreen extends ScreenAdapter {
             continueHeight
         );
 
+        // 6. Menggambar tulisan Leaderboard.
+        com.badlogic.gdx.graphics.g2d.BitmapFont font =
+            game.getFont();
+
+        font.getData().setScale(1.3f);
+        font.setColor(1f, 0.85f, 0.2f, 1f);
+
+        GlyphLayout leaderboardLayout = new GlyphLayout(
+            font,
+            "LEADERBOARD"
+        );
+
+        font.draw(
+            batch,
+            leaderboardLayout,
+            leaderboardX
+                + (leaderboardWidth - leaderboardLayout.width) / 2f,
+            leaderboardY
+                + (leaderboardHeight + leaderboardLayout.height) / 2f
+        );
+
+// Mengembalikan pengaturan font.
+        font.getData().setScale(1f);
+        font.setColor(1f, 1f, 1f, 1f);
+
         // Mengakhiri proses menggambar.
         batch.end();
     }
@@ -355,6 +410,16 @@ public class MainMenuScreen extends ScreenAdapter {
 
         game.setScreen(
             new ContinueScreen(game)
+        );
+    }
+
+    /**
+     * Membuka LeaderboardScreen.
+     */
+    private void openLeaderboard() {
+
+        game.setScreen(
+            new LeaderboardScreen(game)
         );
     }
 
@@ -421,7 +486,6 @@ public class MainMenuScreen extends ScreenAdapter {
 
         characterY = height * 0.045f;
 
-
         // ---------------------------------
         // NEW GAME BUTTON
         // ---------------------------------
@@ -439,7 +503,6 @@ public class MainMenuScreen extends ScreenAdapter {
 
         newGameY = height * 0.385f;
 
-
         // ---------------------------------
         // CONTINUE BUTTON
         // ---------------------------------
@@ -456,6 +519,17 @@ public class MainMenuScreen extends ScreenAdapter {
         continueX = (width - continueWidth) / 2f;
 
         continueY = height * 0.245f;
+
+        // ---------------------------------
+        // LEADERBOARD BUTTON
+        // ---------------------------------
+
+        leaderboardWidth = width * 0.50f;
+        leaderboardHeight = height * 0.08f;
+
+        leaderboardX = (width - leaderboardWidth) / 2f;
+
+        leaderboardY = height * 0.10f;
     }
 
     /**
