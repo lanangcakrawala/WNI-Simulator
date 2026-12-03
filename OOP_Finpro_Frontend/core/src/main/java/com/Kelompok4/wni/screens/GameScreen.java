@@ -63,6 +63,9 @@ public class GameScreen extends ScreenAdapter {
     private Texture taxTexture;
     private Texture judolTexture;
 
+    // Asset tampilan Game Over.
+    private Texture gameOverTexture;
+
     private boolean showHitboxes = true;
 
     private boolean disposed;
@@ -134,6 +137,10 @@ public class GameScreen extends ScreenAdapter {
 
         judolTexture =
             loadTexture("objek_judol.png");
+
+        // Memuat asset Game Over.
+        gameOverTexture =
+            loadTexture("gameover.png");
     }
 
 
@@ -192,15 +199,28 @@ public class GameScreen extends ScreenAdapter {
 
         drawBackground(batch);
 
-        drawFallingObjects(batch);
+        // Menampilkan tampilan khusus ketika Game Over.
+        if (controller.getGameState() == GameState.GAME_OVER) {
 
-        drawPlayer(batch);
+            drawGameOver(batch);
+
+        } else {
+
+            // Menampilkan objek dan karakter selama gameplay.
+            drawFallingObjects(batch);
+
+            drawPlayer(batch);
+        }
 
         drawHud(batch);
 
         batch.end();
 
-        if (showHitboxes) {
+        // Hitbox hanya ditampilkan selama gameplay.
+        if (
+            showHitboxes
+                && controller.getGameState() != GameState.GAME_OVER
+        ) {
             drawHitboxes();
         }
     }
@@ -266,6 +286,36 @@ public class GameScreen extends ScreenAdapter {
             0f,
             Gdx.graphics.getWidth(),
             Gdx.graphics.getHeight()
+        );
+    }
+
+    // Menggambar asset Game Over.
+    private void drawGameOver(SpriteBatch batch) {
+
+        float screenWidth = Gdx.graphics.getWidth();
+        float screenHeight = Gdx.graphics.getHeight();
+
+        // Lebar asset sebesar 75% dari lebar layar.
+        float imageWidth = screenWidth * 0.75f;
+
+        // Menghitung tinggi berdasarkan rasio asli gambar.
+        float imageHeight =
+            imageWidth *
+                gameOverTexture.getHeight() /
+                gameOverTexture.getWidth();
+
+        // Posisi horizontal tepat di tengah layar.
+        float x = (screenWidth - imageWidth) / 2f;
+
+        // Posisi bawah gambar sebesar 15% dari tinggi layar.
+        float y = screenHeight * 0.15f;
+
+        batch.draw(
+            gameOverTexture,
+            x,
+            y,
+            imageWidth,
+            imageHeight
         );
     }
 
@@ -358,89 +408,84 @@ public class GameScreen extends ScreenAdapter {
 
         float height = Gdx.graphics.getHeight();
 
-        // Informasi saldo.
-        drawText(
-            batch,
-            "Saldo: " + controller.getFormattedBalance(),
-            20f,
-            height - 25f,
-            1.15f
-        );
-
-        // Informasi skor.
-        drawText(
-            batch,
-            "Objek tertangkap: " + controller.getScore(),
-            20f,
-            height - 55f,
-            1f
-        );
-
-        // Informasi waktu.
-        String time = String.format(
-            Locale.US,
-            "%.1f",
-            controller.getElapsedTime()
-        );
-
-        drawText(
-            batch,
-            "Waktu: " + time + " detik",
-            width - 190f,
-            height - 25f,
-            1f
-        );
-
-        drawCentered(
-            batch,
-            "P: Pause   |   ESC: Menu",
-            height - 55f,
-            0.9f
-        );
-
-        // Tampilan Pause.
-        if (controller.getGameState() == GameState.PAUSED) {
-
-            drawCentered(
-                batch,
-                "PAUSED",
-                height * 0.55f,
-                2.2f
-            );
-
-            drawCentered(
-                batch,
-                "Tekan P untuk melanjutkan",
-                height * 0.48f,
-                1.1f
-            );
-        }
-
         // Tampilan Game Over.
-        else if (
-            controller.getGameState() == GameState.GAME_OVER
-        ) {
-
-            drawCentered(
-                batch,
-                "GAME OVER",
-                height * 0.55f,
-                2.2f
-            );
+        if (controller.getGameState() == GameState.GAME_OVER) {
 
             drawCentered(
                 batch,
                 "Tekan R untuk bermain kembali",
-                height * 0.48f,
+                height * 0.10f,
                 1.1f
             );
 
             drawCentered(
                 batch,
                 "Saldo akhir: " + controller.getFormattedBalance(),
-                height * 0.41f,
+                height * 0.06f,
                 1f
             );
+        }
+
+        // HUD gameplay.
+        else {
+
+            // Informasi saldo.
+            drawText(
+                batch,
+                "Saldo: " + controller.getFormattedBalance(),
+                20f,
+                height - 25f,
+                1.15f
+            );
+
+            // Informasi skor.
+            drawText(
+                batch,
+                "Objek tertangkap: " + controller.getScore(),
+                20f,
+                height - 55f,
+                1f
+            );
+
+            // Informasi waktu.
+            String time = String.format(
+                Locale.US,
+                "%.1f",
+                controller.getElapsedTime()
+            );
+
+            drawText(
+                batch,
+                "Waktu: " + time + " detik",
+                width - 190f,
+                height - 25f,
+                1f
+            );
+
+            drawCentered(
+                batch,
+                "P: Pause   |   ESC: Menu",
+                height - 55f,
+                0.9f
+            );
+
+            // Tampilan Pause.
+            if (controller.getGameState() == GameState.PAUSED) {
+
+                drawCentered(
+                    batch,
+                    "PAUSED",
+                    height * 0.55f,
+                    2.2f
+                );
+
+                drawCentered(
+                    batch,
+                    "Tekan P untuk melanjutkan",
+                    height * 0.48f,
+                    1.1f
+                );
+            }
         }
     }
 
@@ -572,9 +617,15 @@ public class GameScreen extends ScreenAdapter {
             judolTexture.dispose();
         }
 
+        // Membebaskan memori asset Game Over.
+        if (gameOverTexture != null) {
+            gameOverTexture.dispose();
+        }
+
         if (shapeRenderer != null) {
             shapeRenderer.dispose();
         }
+
         disposed = true;
     }
 
@@ -654,5 +705,3 @@ public class GameScreen extends ScreenAdapter {
         shapeRenderer.end();
     }
 }
-
-
