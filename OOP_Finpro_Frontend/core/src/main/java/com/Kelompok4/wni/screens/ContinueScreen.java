@@ -50,6 +50,12 @@ public class ContinueScreen extends ScreenAdapter {
     private final Texture characterTexture;
     private final Texture titleTexture;
 
+    // Asset tombol dan frame username.
+    private final Texture returnButtonTexture;
+    private final Texture usernameBoxTexture;
+    private final Texture deleteButtonTexture;
+    private final Texture playButtonTexture;
+
     // Daftar username pemain.
     private Array<String> usernames;
 
@@ -79,6 +85,8 @@ public class ContinueScreen extends ScreenAdapter {
     // Ukuran tombol Delete.
     private float deleteWidth;
     private float deleteHeight;
+
+    private float buttonGap;
 
     // Posisi dan ukuran judul.
     private float titleX;
@@ -165,6 +173,31 @@ public class ContinueScreen extends ScreenAdapter {
             )
         );
 
+        // Memuat asset tombol dan frame username.
+        returnButtonTexture = new Texture(
+            Gdx.files.internal(
+                "return_button.png"
+            )
+        );
+
+        usernameBoxTexture = new Texture(
+            Gdx.files.internal(
+                "username_box.png"
+            )
+        );
+
+        deleteButtonTexture = new Texture(
+            Gdx.files.internal(
+                "delete_button.png"
+            )
+        );
+
+        playButtonTexture = new Texture(
+            Gdx.files.internal(
+                "play_button.png"
+            )
+        );
+
         // Filter background dan judul.
         backgroundTexture.setFilter(
             Texture.TextureFilter.Linear,
@@ -172,6 +205,27 @@ public class ContinueScreen extends ScreenAdapter {
         );
 
         titleTexture.setFilter(
+            Texture.TextureFilter.Linear,
+            Texture.TextureFilter.Linear
+        );
+
+        // Filter asset tombol dan username.
+        returnButtonTexture.setFilter(
+            Texture.TextureFilter.Linear,
+            Texture.TextureFilter.Linear
+        );
+
+        usernameBoxTexture.setFilter(
+            Texture.TextureFilter.Linear,
+            Texture.TextureFilter.Linear
+        );
+
+        deleteButtonTexture.setFilter(
+            Texture.TextureFilter.Linear,
+            Texture.TextureFilter.Linear
+        );
+
+        playButtonTexture.setFilter(
             Texture.TextureFilter.Linear,
             Texture.TextureFilter.Linear
         );
@@ -326,28 +380,21 @@ public class ContinueScreen extends ScreenAdapter {
 
         for (int i = 0; i < usernames.size; i++) {
 
-            // Posisi tombol Delete.
+            // Posisi tombol Delete di sebelah kanan frame username.
             float deleteX =
-                slotX[i]
-                    + slotWidth
-                    - deleteWidth
-                    - 15f;
+                slotX[i] + slotWidth + buttonGap;
 
             float deleteY =
                 slotY[i]
-                    + (slotHeight - deleteHeight)
-                    / 2f;
+                    + (slotHeight - deleteHeight) / 2f;
 
-            // Posisi tombol Play.
+            // Posisi tombol Play di sebelah kanan tombol Delete.
             float playX =
-                deleteX
-                    - playWidth
-                    - 10f;
+                deleteX + deleteWidth + buttonGap;
 
             float playY =
                 slotY[i]
-                    + (slotHeight - playHeight)
-                    / 2f;
+                    + (slotHeight - playHeight) / 2f;
 
             // Klik Delete.
             if (contains(
@@ -568,11 +615,10 @@ public class ContinueScreen extends ScreenAdapter {
     }
 
     /**
-     * Menggambar background dan panel.
+     * Menggambar background.
      */
     private void drawBackground() {
 
-        // Menggambar background menggunakan SpriteBatch.
         batch.begin();
 
         batch.setColor(
@@ -588,140 +634,6 @@ public class ContinueScreen extends ScreenAdapter {
         );
 
         batch.end();
-
-        // Overlay gelap.
-        Gdx.gl.glEnable(GL20.GL_BLEND);
-
-        Gdx.gl.glBlendFunc(
-            GL20.GL_SRC_ALPHA,
-            GL20.GL_ONE_MINUS_SRC_ALPHA
-        );
-
-        shapeRenderer.begin(
-            ShapeRenderer.ShapeType.Filled
-        );
-
-        shapeRenderer.setColor(
-            0f,
-            0f,
-            0f,
-            0.65f
-        );
-
-        shapeRenderer.rect(
-            0f,
-            0f,
-            Gdx.graphics.getWidth(),
-            Gdx.graphics.getHeight()
-        );
-
-        // Panel daftar pemain.
-        shapeRenderer.setColor(
-            0.08f,
-            0.10f,
-            0.16f,
-            0.75f
-        );
-
-        shapeRenderer.rect(
-            panelX,
-            panelY,
-            panelWidth,
-            panelHeight
-        );
-
-        // Slot username.
-        for (int i = 0; i < MAX_PLAYERS; i++) {
-
-            shapeRenderer.setColor(
-                0.20f,
-                0.23f,
-                0.32f,
-                0.90f
-            );
-
-            shapeRenderer.rect(
-                slotX[i],
-                slotY[i],
-                slotWidth,
-                slotHeight
-            );
-
-            // Tombol hanya ditampilkan
-            // untuk slot yang memiliki pemain.
-            if (i < usernames.size) {
-
-                float deleteX =
-                    slotX[i]
-                        + slotWidth
-                        - deleteWidth
-                        - 15f;
-
-                float deleteY =
-                    slotY[i]
-                        + (slotHeight - deleteHeight)
-                        / 2f;
-
-                float playX =
-                    deleteX
-                        - playWidth
-                        - 10f;
-
-                float playY =
-                    slotY[i]
-                        + (slotHeight - playHeight)
-                        / 2f;
-
-                // Tombol Play.
-                shapeRenderer.setColor(
-                    0.10f,
-                    0.60f,
-                    0.35f,
-                    1f
-                );
-
-                shapeRenderer.rect(
-                    playX,
-                    playY,
-                    playWidth,
-                    playHeight
-                );
-
-                // Tombol Delete.
-                shapeRenderer.setColor(
-                    0.75f,
-                    0.18f,
-                    0.22f,
-                    1f
-                );
-
-                shapeRenderer.rect(
-                    deleteX,
-                    deleteY,
-                    deleteWidth,
-                    deleteHeight
-                );
-            }
-        }
-
-        // Tombol Back.
-        shapeRenderer.setColor(
-            0.30f,
-            0.45f,
-            0.60f,
-            1f
-        );
-
-        shapeRenderer.rect(
-            backX,
-            backY,
-            backWidth,
-            backHeight
-        );
-
-        shapeRenderer.end();
-
-        Gdx.gl.glDisable(GL20.GL_BLEND);
     }
 
     /**
@@ -754,7 +666,65 @@ public class ContinueScreen extends ScreenAdapter {
             characterHeight
         );
 
-        // Daftar username.
+        // Frame username dan tombol hanya ditampilkan
+        // jika slot memiliki username terdaftar.
+        for (int i = 0; i < MAX_PLAYERS; i++) {
+
+            if (i < usernames.size) {
+
+                // Frame username.
+                batch.draw(
+                    usernameBoxTexture,
+                    slotX[i],
+                    slotY[i],
+                    slotWidth,
+                    slotHeight
+                );
+
+                float deleteX =
+                    slotX[i] + slotWidth + buttonGap;
+
+                float deleteY =
+                    slotY[i]
+                        + (slotHeight - deleteHeight) / 2f;
+
+                float playX =
+                    deleteX + deleteWidth + buttonGap;
+
+                float playY =
+                    slotY[i]
+                        + (slotHeight - playHeight) / 2f;
+
+                // Tombol Delete.
+                batch.draw(
+                    deleteButtonTexture,
+                    deleteX,
+                    deleteY,
+                    deleteWidth,
+                    deleteHeight
+                );
+
+                // Tombol Play.
+                batch.draw(
+                    playButtonTexture,
+                    playX,
+                    playY,
+                    playWidth,
+                    playHeight
+                );
+            }
+        }
+
+        // Tombol kembali.
+        batch.draw(
+            returnButtonTexture,
+            backX,
+            backY,
+            backWidth,
+            backHeight
+        );
+
+        // Username.
         if (usernames.isEmpty()) {
 
             drawCentered(
@@ -782,29 +752,21 @@ public class ContinueScreen extends ScreenAdapter {
             }
         }
 
-        // Teks Back.
-        drawCenteredAt(
-            "BACK",
-            backX + backWidth / 2f,
-            backY + backHeight / 2f + 7f,
-            1.2f,
-            Color.WHITE
-        );
-
         batch.end();
     }
 
     /**
-     * Menggambar username dan tombol
-     * Play serta Delete pada satu slot.
+     * Menggambar username pada satu slot.
      */
     private void drawPlayerSlot(
         int index,
         String username
     ) {
 
-        // Username.
-        font.getData().setScale(1.3f);
+        // Ukuran font diperbesar 10%.
+        float fontScale = 1.3f * 1.10f;
+
+        font.getData().setScale(fontScale);
 
         font.setColor(
             Color.WHITE
@@ -815,14 +777,52 @@ public class ContinueScreen extends ScreenAdapter {
             username
         );
 
-        float textX =
-            slotX[index] + 20f;
+        // Batas ukuran teks agar tidak keluar dari frame.
+        float textPadding = slotHeight * 0.40f;
 
+        float maxTextWidth =
+            slotWidth - textPadding * 2f;
+
+        float maxTextHeight =
+            slotHeight * 0.65f;
+
+        // Menyesuaikan ukuran jika username terlalu panjang
+        // atau tinggi teks terlalu besar.
+        if (
+            layout.width > maxTextWidth
+                || layout.height > maxTextHeight
+        ) {
+
+            float widthScale =
+                maxTextWidth / layout.width;
+
+            float heightScale =
+                maxTextHeight / layout.height;
+
+            fontScale *= Math.min(
+                widthScale,
+                heightScale
+            );
+
+            font.getData().setScale(fontScale);
+
+            layout.setText(
+                font,
+                username
+            );
+        }
+
+        // Username digeser ke kanan sebesar 15%
+        // dari tinggi frame dibandingkan posisi sebelumnya.
+        float textX =
+            slotX[index] + slotHeight * (0.25f + 0.15f);
+
+        // Posisi vertikal tetap di tengah frame.
         float textY =
             slotY[index]
-                + (slotHeight + layout.height)
-                / 2f;
+                + (slotHeight + layout.height) / 2f;
 
+        // Penggambaran pertama.
         font.draw(
             batch,
             username,
@@ -830,77 +830,13 @@ public class ContinueScreen extends ScreenAdapter {
             textY
         );
 
-        // Posisi tombol Delete.
-        float deleteX =
-            slotX[index]
-                + slotWidth
-                - deleteWidth
-                - 15f;
-
-        float deleteY =
-            slotY[index]
-                + (slotHeight - deleteHeight)
-                / 2f;
-
-        // Posisi tombol Play.
-        float playX =
-            deleteX
-                - playWidth
-                - 10f;
-
-        float playY =
-            slotY[index]
-                + (slotHeight - playHeight)
-                / 2f;
-
-        // Teks PLAY.
-        font.getData().setScale(1.1f);
-
-        layout.setText(
-            font,
-            "PLAY"
-        );
-
-        float playTextX =
-            playX
-                + (playWidth - layout.width)
-                / 2f;
-
-        float playTextY =
-            playY
-                + (playHeight + layout.height)
-                / 2f;
-
+        // Penggambaran kedua dengan offset kecil
+        // untuk menghasilkan efek font lebih tebal.
         font.draw(
             batch,
-            "PLAY",
-            playTextX,
-            playTextY
-        );
-
-        // Teks DELETE.
-        font.getData().setScale(0.9f);
-
-        layout.setText(
-            font,
-            "DELETE"
-        );
-
-        float deleteTextX =
-            deleteX
-                + (deleteWidth - layout.width)
-                / 2f;
-
-        float deleteTextY =
-            deleteY
-                + (deleteHeight + layout.height)
-                / 2f;
-
-        font.draw(
-            batch,
-            "DELETE",
-            deleteTextX,
-            deleteTextY
+            username,
+            textX + 0.6f,
+            textY
         );
 
         // Mengembalikan ukuran font.
@@ -1176,7 +1112,7 @@ public class ContinueScreen extends ScreenAdapter {
         // TITLE
         // ---------------------------------
 
-        titleWidth = width * 0.58f;
+        titleWidth = width * 0.50f;
 
         titleHeight =
             titleWidth
@@ -1186,15 +1122,16 @@ public class ContinueScreen extends ScreenAdapter {
         titleX =
             (width - titleWidth) / 2f;
 
+        // Judul berada di bagian atas seperti pada gambar referensi.
         titleY =
-            height * 0.82f;
+            height - titleHeight - height * 0.035f;
 
 
         // ---------------------------------
         // CHARACTER
         // ---------------------------------
 
-        characterWidth = width * 0.15f;
+        characterWidth = width * 0.16f;
 
         characterHeight =
             characterWidth
@@ -1202,95 +1139,89 @@ public class ContinueScreen extends ScreenAdapter {
                 / characterTexture.getWidth();
 
         characterX =
-            width * 0.025f;
+            width * 0.045f;
 
         characterY =
-            height * 0.045f;
+            height * 0.015f;
 
 
         // ---------------------------------
         // PANEL
+        // Hanya digunakan untuk posisi teks kosong.
+        // Tidak digambar sebagai overlay.
         // ---------------------------------
 
-        panelWidth =
-            Math.min(
-                width * 0.62f,
-                width - 40f
-            );
+        panelWidth = width * 0.68f;
 
-        panelHeight =
-            Math.min(
-                height * 0.62f,
-                height - 40f
-            );
+        panelHeight = height * 0.60f;
 
-        panelX =
-            width * 0.30f;
+        panelX = width * 0.16f;
 
-        panelY =
-            height * 0.12f;
+        panelY = height * 0.12f;
 
 
         // ---------------------------------
         // BACK BUTTON
+        // Ukuran diperbesar 15% dan rasio asset dipertahankan.
         // ---------------------------------
 
-        backWidth = width * 0.075f;
+        backWidth = width * 0.075f * 1.15f;
 
-        backHeight = 44f;
+        backHeight =
+            backWidth
+                * returnButtonTexture.getHeight()
+                / returnButtonTexture.getWidth();
 
         backX =
-            width - backWidth - 20f;
+            width - backWidth - width * 0.006f;
 
         backY =
-            height - backHeight - 10f;
+            height - backHeight - height * 0.006f;
 
 
         // ---------------------------------
-        // PLAYER SLOT
+        // PLAYER SLOTS
         // ---------------------------------
 
-        slotWidth =
-            panelWidth - 40f;
+        slotWidth = width * 0.565f;
 
-        slotHeight =
-            Math.min(
-                65f,
-                (panelHeight - 100f) / MAX_PLAYERS
-            );
+        slotHeight = height * 0.085f;
 
-        float firstSlotY =
-            panelY + panelHeight - 100f;
+        float firstSlotTop = height * 0.277f;
 
-        float slotSpacing =
-            slotHeight + 10f;
+        float slotSpacing = height * 0.110f;
 
         for (int i = 0; i < MAX_PLAYERS; i++) {
 
-            slotX[i] =
-                panelX + 20f;
+            slotX[i] = width * 0.168f;
 
             slotY[i] =
-                firstSlotY - i * slotSpacing;
+                height
+                    - firstSlotTop
+                    - slotHeight
+                    - i * slotSpacing;
         }
 
 
         // ---------------------------------
-        // PLAY BUTTON
+        // DELETE DAN PLAY BUTTON
         // ---------------------------------
 
-        playWidth = 100f;
+        buttonGap = width * 0.010f;
 
-        playHeight = 46f;
+        deleteHeight = slotHeight * 1.05f;
 
+        deleteWidth =
+            deleteHeight
+                * deleteButtonTexture.getWidth()
+                / deleteButtonTexture.getHeight();
 
-        // ---------------------------------
-        // DELETE BUTTON
-        // ---------------------------------
+        playHeight = slotHeight * 1.05f;
 
-        deleteWidth = 100f;
-
-        deleteHeight = 46f;
+        playWidth =
+            playHeight
+                * playButtonTexture.getWidth()
+                / playButtonTexture.getHeight();
 
 
         // ---------------------------------
@@ -1364,6 +1295,14 @@ public class ContinueScreen extends ScreenAdapter {
         characterTexture.dispose();
 
         titleTexture.dispose();
+
+        returnButtonTexture.dispose();
+
+        usernameBoxTexture.dispose();
+
+        deleteButtonTexture.dispose();
+
+        playButtonTexture.dispose();
 
         shapeRenderer.dispose();
 
