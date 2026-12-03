@@ -11,18 +11,17 @@ import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
-import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 
 /**
  * MainMenuScreen
-
+ *
  * Mengatur tampilan dan navigasi menu utama WNI Simulator.
-
+ *
  * Fitur:
  * - Background menggunakan asset wni-simulator_background.png
  * - Karakter menggunakan asset karakter_dpr.png
  * - Judul menggunakan asset wni-simulator_title.png
- * - Tombol New Game dan Continue menggunakan asset gambar
+ * - Tombol New Game, Continue, dan Leaderboard menggunakan asset gambar
  * - Navigasi menggunakan keyboard dan mouse
  */
 public class MainMenuScreen extends ScreenAdapter {
@@ -45,6 +44,7 @@ public class MainMenuScreen extends ScreenAdapter {
     private final Texture titleTexture;
     private final Texture newGameButtonTexture;
     private final Texture continueButtonTexture;
+    private final Texture leaderboardButtonTexture;
 
     // Input handler untuk mouse dan keyboard.
     private InputAdapter inputAdapter;
@@ -126,6 +126,13 @@ public class MainMenuScreen extends ScreenAdapter {
             )
         );
 
+        // Memuat tombol Leaderboard.
+        leaderboardButtonTexture = new Texture(
+            Gdx.files.internal(
+                "leaderboard_button.png"
+            )
+        );
+
         // Mengatur filter texture agar tampilan lebih halus.
         backgroundTexture.setFilter(
             Texture.TextureFilter.Linear,
@@ -148,6 +155,11 @@ public class MainMenuScreen extends ScreenAdapter {
         );
 
         continueButtonTexture.setFilter(
+            Texture.TextureFilter.Linear,
+            Texture.TextureFilter.Linear
+        );
+
+        leaderboardButtonTexture.setFilter(
             Texture.TextureFilter.Linear,
             Texture.TextureFilter.Linear
         );
@@ -364,30 +376,14 @@ public class MainMenuScreen extends ScreenAdapter {
             continueHeight
         );
 
-        // 6. Menggambar tulisan Leaderboard.
-        com.badlogic.gdx.graphics.g2d.BitmapFont font =
-            game.getFont();
-
-        font.getData().setScale(1.3f);
-        font.setColor(1f, 0.85f, 0.2f, 1f);
-
-        GlyphLayout leaderboardLayout = new GlyphLayout(
-            font,
-            "LEADERBOARD"
+        // 6. Menggambar tombol Leaderboard.
+        batch.draw(
+            leaderboardButtonTexture,
+            leaderboardX,
+            leaderboardY,
+            leaderboardWidth,
+            leaderboardHeight
         );
-
-        font.draw(
-            batch,
-            leaderboardLayout,
-            leaderboardX
-                + (leaderboardWidth - leaderboardLayout.width) / 2f,
-            leaderboardY
-                + (leaderboardHeight + leaderboardLayout.height) / 2f
-        );
-
-// Mengembalikan pengaturan font.
-        font.getData().setScale(1f);
-        font.setColor(1f, 1f, 1f, 1f);
 
         // Mengakhiri proses menggambar.
         batch.end();
@@ -486,49 +482,56 @@ public class MainMenuScreen extends ScreenAdapter {
 
         characterY = height * 0.045f;
 
+
         // ---------------------------------
-        // NEW GAME BUTTON
+        // BUTTON SIZE
         // ---------------------------------
 
-        // Lebar tombol sekitar 30% lebar layar.
+        // Menentukan satu ukuran standar
+        // untuk ketiga tombol.
         newGameWidth = width * 0.30f;
 
-        // Menjaga rasio asli tombol.
+        // Tinggi standar dihitung dari rasio asset New Game.
         newGameHeight = newGameWidth
             * newGameButtonTexture.getHeight()
             / newGameButtonTexture.getWidth();
 
-        // Posisi tombol di tengah layar.
+
+        // ---------------------------------
+        // NEW GAME BUTTON
+        // ---------------------------------
+
         newGameX = (width - newGameWidth) / 2f;
 
         newGameY = height * 0.385f;
+
 
         // ---------------------------------
         // CONTINUE BUTTON
         // ---------------------------------
 
-        // Lebar tombol sama dengan New Game.
-        continueWidth = width * 0.30f;
+        // Menggunakan ukuran standar yang sama.
+        continueWidth = newGameWidth;
 
-        // Menjaga rasio asli tombol.
-        continueHeight = continueWidth
-            * continueButtonTexture.getHeight()
-            / continueButtonTexture.getWidth();
+        continueHeight = newGameHeight;
 
-        // Posisi tombol di tengah layar.
         continueX = (width - continueWidth) / 2f;
 
         continueY = height * 0.245f;
+
 
         // ---------------------------------
         // LEADERBOARD BUTTON
         // ---------------------------------
 
-        leaderboardWidth = width * 0.50f;
-        leaderboardHeight = height * 0.08f;
+        // Menggunakan ukuran standar yang sama.
+        leaderboardWidth = newGameWidth;
+
+        leaderboardHeight = newGameHeight;
 
         leaderboardX = (width - leaderboardWidth) / 2f;
 
+        // Posisi tetap 10% dari bawah layar.
         leaderboardY = height * 0.10f;
     }
 
@@ -599,6 +602,9 @@ public class MainMenuScreen extends ScreenAdapter {
         newGameButtonTexture.dispose();
 
         continueButtonTexture.dispose();
+
+        // Membebaskan memori asset Leaderboard.
+        leaderboardButtonTexture.dispose();
 
         disposed = true;
     }

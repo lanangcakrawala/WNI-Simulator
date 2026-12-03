@@ -66,6 +66,15 @@ public class GameScreen extends ScreenAdapter {
     // Asset tampilan Game Over.
     private Texture gameOverTexture;
 
+    // Asset tombol Leaderboard.
+    private Texture leaderboardButtonTexture;
+
+    // Posisi dan ukuran tombol Leaderboard.
+    private float leaderboardButtonX;
+    private float leaderboardButtonY;
+    private float leaderboardButtonWidth;
+    private float leaderboardButtonHeight;
+
     private boolean showHitboxes = true;
 
     private boolean disposed;
@@ -141,6 +150,10 @@ public class GameScreen extends ScreenAdapter {
         // Memuat asset Game Over.
         gameOverTexture =
             loadTexture("gameover.png");
+
+        // Memuat asset tombol Leaderboard.
+        leaderboardButtonTexture =
+            loadTexture("leaderboard_button.png");
     }
 
 
@@ -214,6 +227,11 @@ public class GameScreen extends ScreenAdapter {
 
         drawHud(batch);
 
+        // Menampilkan tombol Leaderboard ketika Game Over.
+        if (controller.getGameState() == GameState.GAME_OVER) {
+            drawLeaderboardButton(batch);
+        }
+
         batch.end();
 
         // Hitbox hanya ditampilkan selama gameplay.
@@ -274,6 +292,31 @@ public class GameScreen extends ScreenAdapter {
             showHitboxes = !showHitboxes;
         }
 
+        // Mendeteksi klik tombol Leaderboard ketika Game Over.
+        if (
+            controller.getGameState() == GameState.GAME_OVER
+                && Gdx.input.justTouched()
+        ) {
+
+            float screenX = Gdx.input.getX();
+
+            float screenY =
+                Gdx.graphics.getHeight() - Gdx.input.getY();
+
+            // Memeriksa apakah klik berada di dalam area tombol.
+            if (
+                screenX >= leaderboardButtonX
+                    && screenX <= leaderboardButtonX + leaderboardButtonWidth
+                    && screenY >= leaderboardButtonY
+                    && screenY <= leaderboardButtonY + leaderboardButtonHeight
+            ) {
+
+                game.setScreen(new LeaderboardScreen(game));
+
+                return true;
+            }
+        }
+
         return false;
     }
 
@@ -316,6 +359,37 @@ public class GameScreen extends ScreenAdapter {
             y,
             imageWidth,
             imageHeight
+        );
+    }
+
+    // Menggambar tombol Leaderboard.
+    private void drawLeaderboardButton(SpriteBatch batch) {
+
+        float screenWidth = Gdx.graphics.getWidth();
+        float screenHeight = Gdx.graphics.getHeight();
+
+        // Ukuran tombol sama dengan New Game dan Continue.
+        leaderboardButtonWidth = screenWidth * 0.30f;
+
+        // Mempertahankan rasio asli asset.
+        leaderboardButtonHeight =
+            leaderboardButtonWidth
+                * leaderboardButtonTexture.getHeight()
+                / leaderboardButtonTexture.getWidth();
+
+        // Posisi tengah horizontal.
+        leaderboardButtonX =
+            (screenWidth - leaderboardButtonWidth) / 2f;
+
+        // Posisi 10% dari bawah layar.
+        leaderboardButtonY = screenHeight * 0.10f;
+
+        batch.draw(
+            leaderboardButtonTexture,
+            leaderboardButtonX,
+            leaderboardButtonY,
+            leaderboardButtonWidth,
+            leaderboardButtonHeight
         );
     }
 
@@ -620,6 +694,11 @@ public class GameScreen extends ScreenAdapter {
         // Membebaskan memori asset Game Over.
         if (gameOverTexture != null) {
             gameOverTexture.dispose();
+        }
+
+        // Membebaskan memori asset tombol Leaderboard.
+        if (leaderboardButtonTexture != null) {
+            leaderboardButtonTexture.dispose();
         }
 
         if (shapeRenderer != null) {
