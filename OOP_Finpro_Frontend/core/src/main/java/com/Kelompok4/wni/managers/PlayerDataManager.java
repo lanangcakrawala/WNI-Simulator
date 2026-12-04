@@ -40,9 +40,42 @@ public class PlayerDataManager {
 
     // Tambahkan konstanta key di PlayerDataManager:
     private static final String KEY_BALANCE = "player_balance_";
+    private static final String KEY_HIGHEST_BALANCE = "player_highest_balance_";
     private static final String KEY_SCORE = "player_score_";
     private static final int DEFAULT_BALANCE = 500000;
     private static final int DEFAULT_SCORE = 0;
+
+    public boolean saveHighestBalance(String username, int highestBalance) {
+        if (username == null || username.trim().isEmpty()) {
+            return false;
+        }
+
+        int playerIndex = findPlayerIndex(username);
+        if (playerIndex == -1) {
+            return false;
+        }
+
+        preferences.putInteger(KEY_HIGHEST_BALANCE + playerIndex, Math.max(0, highestBalance));
+        preferences.flush();
+        return true;
+    }
+
+    public int getHighestBalance(String username) {
+        if (username == null) {
+            return DEFAULT_BALANCE;
+        }
+
+        int playerIndex = findPlayerIndex(username);
+        if (playerIndex == -1) {
+            return DEFAULT_BALANCE;
+        }
+
+        int currentBalance = getBalance(username);
+        return preferences.getInteger(
+            KEY_HIGHEST_BALANCE + playerIndex,
+            Math.max(DEFAULT_BALANCE, currentBalance)
+        );
+    }
 
     public boolean saveBalanceAndScore(String username, int balance, int score) {
         if (username == null || username.trim().isEmpty()) {
@@ -151,12 +184,13 @@ public class PlayerDataManager {
             playerCount + 1
         );
 
-        // Menyimpan perubahan secara permanen.
-        preferences.flush();
-
         // Saat registerUsername(...), set nilai awal:
         preferences.putInteger(KEY_BALANCE + playerCount, DEFAULT_BALANCE);
+        preferences.putInteger(KEY_HIGHEST_BALANCE + playerCount, DEFAULT_BALANCE);
         preferences.putInteger(KEY_SCORE + playerCount, DEFAULT_SCORE);
+
+        // Menyimpan perubahan secara permanen.
+        preferences.flush();
 
 
         return true;

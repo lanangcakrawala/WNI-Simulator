@@ -14,6 +14,7 @@ public class ScoreManager {
     public static final int DEFAULT_INITIAL_BALANCE = 500000;
 
     private int balance;
+    private int highestBalance;
     private int score;
     private final List<ScoreObserver> observers = new ArrayList<>();
 
@@ -49,13 +50,23 @@ public class ScoreManager {
         }
 
         balance += type.getBalanceChange();
-        score = Math.max(0, score + 1);
+        if (balance > highestBalance) {
+            highestBalance = balance;
+        }
+        if (type.getBalanceChange() > 0) {
+            score = Math.max(0, score + 1);
+        }
         notifyObservers();
     }
 
     // Mengambil saldo saat ini
     public int getBalance() {
         return balance;
+    }
+
+    // Mengambil saldo tertinggi yang pernah dicapai selama sesi bermain
+    public int getHighestBalance() {
+        return highestBalance;
     }
 
     // Mengambil skor saat ini
@@ -65,7 +76,13 @@ public class ScoreManager {
 
     // Memulihkan saldo dan skor tersimpan lalu menyiarkan pembaruan
     public void restoreProgress(int savedBalance, int savedScore) {
+        restoreProgress(savedBalance, Math.max(DEFAULT_INITIAL_BALANCE, savedBalance), savedScore);
+    }
+
+    // Memulihkan saldo, saldo tertinggi, dan skor tersimpan lalu menyiarkan pembaruan
+    public void restoreProgress(int savedBalance, int savedHighestBalance, int savedScore) {
         balance = Math.max(0, savedBalance);
+        highestBalance = Math.max(balance, savedHighestBalance);
         score = Math.max(0, savedScore);
         notifyObservers();
     }
@@ -84,6 +101,7 @@ public class ScoreManager {
     // Mengatur ulang saldo dan skor ke nilai awal
     public void reset() {
         balance = DEFAULT_INITIAL_BALANCE;
+        highestBalance = DEFAULT_INITIAL_BALANCE;
         score = 0;
         notifyObservers();
     }

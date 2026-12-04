@@ -256,6 +256,11 @@ public class GameController {
         return scoreManager.getBalance();
     }
 
+    // Mengambil saldo tertinggi pemain selama sesi bermain
+    public int getHighestBalance() {
+        return scoreManager.getHighestBalance();
+    }
+
     // Mengambil saldo dalam format rupiah
     public String getFormattedBalance() {
         return scoreManager.getFormattedBalance();
@@ -271,9 +276,27 @@ public class GameController {
         int savedBalance,
         int savedScore
     ) {
-
         scoreManager.restoreProgress(
             savedBalance,
+            savedScore
+        );
+
+        if (scoreManager.isGameOver()) {
+            changeState(new GameOverState());
+        } else {
+            changeState(new PlayingState());
+        }
+    }
+
+    // Mengembalikan saldo, saldo tertinggi, dan skor pemain.
+    public void restoreBalanceAndScore(
+        int savedBalance,
+        int savedHighestBalance,
+        int savedScore
+    ) {
+        scoreManager.restoreProgress(
+            savedBalance,
+            savedHighestBalance,
             savedScore
         );
 
@@ -314,8 +337,13 @@ public class GameController {
         // Memulihkan tiap objek jatuh pada koordinat dan tipe terakhirnya
         if (objectFactory != null) {
             for (GameSessionMemento.FallingObjectSnapshot snap : memento.getActiveObjects()) {
-                FallingObject obj = objectFactory.obtainRandomObject(1f, 1f, 0f);
-                obj.init(snap.x, snap.y, snap.size, snap.speed, snap.type);
+                FallingObject obj = objectFactory.obtainObject(
+                    snap.type,
+                    snap.x,
+                    snap.y,
+                    snap.size,
+                    snap.speed
+                );
                 fallingObjects.add(obj);
             }
         }

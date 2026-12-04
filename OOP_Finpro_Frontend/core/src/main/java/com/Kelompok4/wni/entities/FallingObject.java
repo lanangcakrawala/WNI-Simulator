@@ -1,10 +1,13 @@
-
 package com.Kelompok4.wni.entities;
 
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.utils.Pool;
 
-public class FallingObject implements Pool.Poolable {
+/**
+ * Abstract base class untuk seluruh objek jatuh dengan Template Method Pattern.
+ * Mendefinisikan kerangka tetap untuk inisialisasi, siklus jatuh setiap frame, dan reset pool.
+ */
+public abstract class FallingObject implements Pool.Poolable {
 
     // Menentukan perubahan saldo untuk setiap jenis objek
     public enum Type {
@@ -31,45 +34,81 @@ public class FallingObject implements Pool.Poolable {
 
     private final Rectangle bounds = new Rectangle();
 
-    private Type type;
-
     private float speed;
 
-    // Menginisialisasi ulang instance yang diperoleh dari pool.
-    public void init(
+    /**
+     * Template method untuk menginisialisasi instance yang diperoleh dari Object Pool.
+     */
+    public final void init(
         float x,
         float y,
         float size,
-        float speed,
-        Type type
+        float baseSpeed
     ) {
         bounds.set(x, y, size, size);
-        this.speed = speed;
-        this.type = type;
+        this.speed = Math.max(0f, baseSpeed) * getSpeedMultiplier();
+        onInit();
     }
 
-    // Memperbarui posisi objek.
-    public void update(float delta) {
+    /**
+     * Template method untuk kerangka perilaku gerak objek jatuh setiap frame.
+     */
+    public final void update(float delta) {
+        if (delta <= 0f) {
+            return;
+        }
+
+        beforeFall(delta);
+        fall(delta);
+        afterFall(delta);
+    }
+
+    // Hook opsional sebelum objek bergerak jatuh
+    protected void beforeFall(float delta) {
+    }
+
+    // Langkah utama pergerakan jatuh vertikal
+    protected void fall(float delta) {
         bounds.y -= speed * delta;
     }
+
+    // Hook opsional setelah objek bergerak jatuh
+    protected void afterFall(float delta) {
+    }
+
+    // Hook opsional saat inisialisasi objek
+    protected void onInit() {
+    }
+
+    // Hook opsional saat objek dikembalikan ke pool
+    protected void onReset() {
+    }
+
+    // Pengali kecepatan khusus per jenis objek jatuh
+    protected abstract float getSpeedMultiplier();
+
+    // Identitas jenis objek jatuh
+    public abstract Type getType();
 
     public Rectangle getBounds() {
         return bounds;
     }
 
-    public Type getType() {
-        return type;
+    public float getSpeed() {
+        return speed;
     }
 
     public boolean isOutOfScreen() {
         return bounds.y + bounds.height < 0;
     }
 
-    // Dipanggil otomatis ketika instance dikembalikan ke pool.
+    /**
+     * Template method yang dipanggil otomatis ketika instance dikembalikan ke Object Pool.
+     */
     @Override
-    public void reset() {
+    public final void reset() {
         bounds.set(0, 0, 0, 0);
-        speed = 0;
-        type = null;
+        speed = 0f;
+        onReset();
     }
 }

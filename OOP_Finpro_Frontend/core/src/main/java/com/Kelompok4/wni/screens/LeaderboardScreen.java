@@ -415,8 +415,8 @@ public class LeaderboardScreen extends ScreenAdapter {
 
         drawText(
             batch, font,
-            "BALANCE",
-            820, 520,
+            "HIGHEST BALANCE",
+            795, 520,
             Color.GOLD
         );
 
@@ -527,7 +527,7 @@ public class LeaderboardScreen extends ScreenAdapter {
                 drawText(
                     batch, font,
                     "Rp " + balance,
-                    820, rowY + 20,
+                    795, rowY + 20,
                     Color.WHITE
                 );
 

@@ -114,8 +114,9 @@ public class GameScreen extends ScreenAdapter implements ScoreObserver {
         controller.restoreElapsedTime(savedElapsedTime);
 
         int savedBalance = playerDataManager.getBalance(username);
+        int savedHighestBalance = playerDataManager.getHighestBalance(username);
         int savedScore = playerDataManager.getScore(username);
-        controller.restoreBalanceAndScore(savedBalance, savedScore);
+        controller.restoreBalanceAndScore(savedBalance, savedHighestBalance, savedScore);
 
         // Membuat Player.
         controller.setPlayer(
@@ -264,6 +265,7 @@ public class GameScreen extends ScreenAdapter implements ScoreObserver {
         if (controller.getGameState() == GameState.GAME_OVER) {
             playerDataManager.saveElapsedTime(username, 0f);
             playerDataManager.saveBalanceAndScore(username, 500000, 0);
+            playerDataManager.saveHighestBalance(username, 500000);
             Gdx.app.log("GameScreen", "Game Over. Progress waktu, saldo, dan skor direset.");
             return;
         }
@@ -277,8 +279,12 @@ public class GameScreen extends ScreenAdapter implements ScoreObserver {
             controller.getBalance(),
             controller.getScore()
         );
+        boolean savedHighestBalance = playerDataManager.saveHighestBalance(
+            username,
+            controller.getHighestBalance()
+        );
 
-        if (!savedTime || !savedStats) {
+        if (!savedTime || !savedStats || !savedHighestBalance) {
             Gdx.app.error("GameScreen", "Gagal menyimpan progress permainan.");
         }
     }
@@ -753,7 +759,7 @@ public class GameScreen extends ScreenAdapter implements ScoreObserver {
         leaderboardClient.submitScore(
             username,
             controller.getScore(),
-            controller.getBalance(),
+            controller.getHighestBalance(),
             controller.getElapsedTime(),
 
             new LeaderboardClient.SubmitCallback() {

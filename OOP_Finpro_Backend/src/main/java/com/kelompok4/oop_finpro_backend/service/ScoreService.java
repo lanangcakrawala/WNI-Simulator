@@ -29,8 +29,7 @@ public class ScoreService {
 
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Username tidak boleh kosong."
-            );
+                    "Username tidak boleh kosong.");
         }
 
         String username = request.getUsername().trim();
@@ -38,20 +37,17 @@ public class ScoreService {
         if (username.length() > 20) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Username maksimal 20 karakter."
-            );
+                    "Username maksimal 20 karakter.");
         }
 
         if (request.getHighestScore() < 0) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Score tidak boleh negatif."
-            );
+                    "Score tidak boleh negatif.");
         }
 
         // Mencari data pemain berdasarkan username.
-        Optional<Score> existingOpt =
-                scoreRepository.findByUsernameIgnoreCase(username);
+        Optional<Score> existingOpt = scoreRepository.findByUsernameIgnoreCase(username);
 
         // Jika pemain belum memiliki data, buat data baru.
         if (existingOpt.isEmpty()) {
@@ -60,36 +56,46 @@ public class ScoreService {
                     username,
                     request.getHighestScore(),
                     request.getBalance(),
-                    Math.max(0f, request.getElapsedTime())
-            );
+                    Math.max(0f, request.getElapsedTime()));
 
             return scoreRepository.save(newScore);
         }
 
-        // Jika pemain sudah ada, perbarui datanya.
+        // Jika pemain sudah ada, bandingkan dengan prioritas: score -> balance ->
+        // elapsedTime.
         Score existing = existingOpt.get();
+        int candidateScore = request.getHighestScore();
+        int candidateBalance = request.getBalance();
+        float candidateElapsedTime = Math.max(0f, request.getElapsedTime());
 
-        // High score hanya berubah jika skor baru lebih tinggi.
-        existing.setHighestScore(
-                Math.max(
-                        existing.getHighestScore(),
-                        request.getHighestScore()
-                )
-        );
+        if (isBetterRecord(existing, candidateScore, candidateBalance, candidateElapsedTime)) {
+            existing.setHighestScore(candidateScore);
+            existing.setBalance(candidateBalance);
+            existing.setElapsedTime(candidateElapsedTime);
+            return scoreRepository.save(existing);
+        }
 
-        // Balance dan waktu selalu mengikuti progress terbaru.
-        existing.setBalance(request.getBalance());
-
-        existing.setElapsedTime(
-                Math.max(0f, request.getElapsedTime())
-        );
-
-        return scoreRepository.save(existing);
+        return existing;
     }
 
-    // Mengambil 10 pemain dengan skor tertinggi.
+    private boolean isBetterRecord(
+            Score existing,
+            int candidateScore,
+            int candidateBalance,
+            float candidateElapsedTime) {
+        if (candidateScore != existing.getHighestScore()) {
+            return candidateScore > existing.getHighestScore();
+        }
+        if (candidateBalance != existing.getBalance()) {
+            return candidateBalance > existing.getBalance();
+        }
+        return candidateElapsedTime > existing.getElapsedTime();
+    }
+
+    // Mengambil 10 pemain teratas berdasarkan prioritas score, highest balance,
+    // lalu waktu bertahan.
     public List<Score> getLeaderboard() {
-        return scoreRepository.findTop10ByOrderByHighestScoreDesc();
+        return scoreRepository.findTop10ByOrderByHighestScoreDescBalanceDescElapsedTimeDesc();
     }
 
     // Mengambil data pemain berdasarkan username.
@@ -98,14 +104,12 @@ public class ScoreService {
         if (username == null || username.trim().isEmpty()) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Username tidak boleh kosong."
-            );
+                    "Username tidak boleh kosong.");
         }
 
         return scoreRepository.findByUsernameIgnoreCase(username.trim())
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
-                        "Score untuk '" + username + "' tidak ditemukan."
-                ));
+                        "Score untuk '" + username + "' tidak ditemukan."));
     }
 }

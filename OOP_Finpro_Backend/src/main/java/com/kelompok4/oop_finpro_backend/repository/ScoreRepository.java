@@ -12,5 +12,5 @@ public interface ScoreRepository extends JpaRepository<Score, Long> {
 
     Optional<Score> findByUsernameIgnoreCase(String username);
 
-    List<Score> findTop10ByOrderByHighestScoreDesc();
+    List<Score> findTop10ByOrderByHighestScoreDescBalanceDescElapsedTimeDesc();
 }
