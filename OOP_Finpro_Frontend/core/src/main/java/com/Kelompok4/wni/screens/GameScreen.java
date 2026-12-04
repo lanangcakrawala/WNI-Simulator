@@ -21,6 +21,8 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.graphics.Color;
 import com.Kelompok4.wni.commands.GameInputHandler;
 
+import com.badlogic.gdx.audio.Music;
+
 import com.Kelompok4.wni.managers.LeaderboardClient;
 
 import com.Kelompok4.wni.managers.ScoreObserver;
@@ -38,6 +40,9 @@ public class GameScreen extends ScreenAdapter implements ScoreObserver {
 
     private final LeaderboardClient leaderboardClient;
     private boolean scoreSubmissionAttempted = false;
+
+    // Mengelola Background Music Gameplay.
+    private Music gameplayBGM;
 
     // Data HUD yang diperbarui melalui Observer Pattern.
     private String observedFormattedBalance = "Rp 500.000";
@@ -92,6 +97,14 @@ public class GameScreen extends ScreenAdapter implements ScoreObserver {
 
         this.game = game;
         this.username = username;
+
+        // Memuat Background Music Gameplay.
+        gameplayBGM = Gdx.audio.newMusic(
+            Gdx.files.internal("audio/BGM_Gameplay.mp3")
+        );
+
+        gameplayBGM.setLooping(true);
+        gameplayBGM.setVolume(0.35f);
 
         shapeRenderer = new ShapeRenderer();
 
@@ -168,6 +181,30 @@ public class GameScreen extends ScreenAdapter implements ScoreObserver {
             loadTexture("leaderboard_button.png");
     }
 
+    private void updateGameplayMusic() {
+
+        GameState currentState = controller.getGameState();
+
+        if (currentState == GameState.PLAYING) {
+
+            if (!gameplayBGM.isPlaying()) {
+                gameplayBGM.play();
+            }
+
+        } else if (currentState == GameState.PAUSED) {
+
+            if (gameplayBGM.isPlaying()) {
+                gameplayBGM.pause();
+            }
+
+        } else if (currentState == GameState.GAME_OVER) {
+
+            if (gameplayBGM.isPlaying()) {
+                gameplayBGM.stop();
+            }
+        }
+    }
+
 
     private Texture loadTexture(String fileName) {
 
@@ -196,6 +233,7 @@ public class GameScreen extends ScreenAdapter implements ScoreObserver {
             Gdx.graphics.getWidth(),
             Gdx.graphics.getHeight()
         );
+        updateGameplayMusic();
 
         // Mengatur ulang status pengiriman ketika permainan dimulai kembali.
         if (controller.getGameState() == GameState.PLAYING) {
@@ -672,6 +710,10 @@ public class GameScreen extends ScreenAdapter implements ScoreObserver {
 
         // Menghentikan permainan sementara.
         controller.pause();
+
+        if (gameplayBGM != null && gameplayBGM.isPlaying()) {
+            gameplayBGM.pause();
+        }
     }
 
     @Override
@@ -738,6 +780,10 @@ public class GameScreen extends ScreenAdapter implements ScoreObserver {
 
         if (shapeRenderer != null) {
             shapeRenderer.dispose();
+        }
+
+        if (gameplayBGM != null) {
+            gameplayBGM.dispose();
         }
 
         disposed = true;
