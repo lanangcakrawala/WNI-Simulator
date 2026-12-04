@@ -35,6 +35,7 @@ public class NewGameScreen extends ScreenAdapter {
     private Texture backgroundTexture;
     private Texture characterTexture;
     private Texture titleTexture;
+    private Texture usernameBoxTexture;
 
     private Texture saveButtonTexture;
     private Texture startButtonTexture;
@@ -158,6 +159,12 @@ public class NewGameScreen extends ScreenAdapter {
             )
         );
 
+        usernameBoxTexture = new Texture(
+            Gdx.files.internal(
+                "username_box.png"
+            )
+        );
+
         saveButtonTexture = new Texture(
             Gdx.files.internal(
                 "save_button.png"
@@ -196,6 +203,12 @@ public class NewGameScreen extends ScreenAdapter {
 
         // Title.
         titleTexture.setFilter(
+            Texture.TextureFilter.Linear,
+            Texture.TextureFilter.Linear
+        );
+
+        // Username frame.
+        usernameBoxTexture.setFilter(
             Texture.TextureFilter.Linear,
             Texture.TextureFilter.Linear
         );
@@ -741,42 +754,6 @@ public class NewGameScreen extends ScreenAdapter {
             Gdx.graphics.getHeight()
         );
 
-        // Panel input username.
-        shapeRenderer.setColor(
-            0.30f,
-            0.45f,
-            0.60f,
-            0.96f
-        );
-
-        shapeRenderer.rect(
-            inputX,
-            inputY,
-            inputWidth,
-            inputHeight
-        );
-
-        shapeRenderer.end();
-
-        // Border input.
-        shapeRenderer.begin(
-            ShapeRenderer.ShapeType.Line
-        );
-
-        shapeRenderer.setColor(
-            0.86f,
-            0.88f,
-            0.90f,
-            1f
-        );
-
-        shapeRenderer.rect(
-            inputX,
-            inputY,
-            inputWidth,
-            inputHeight
-        );
-
         shapeRenderer.end();
 
         Gdx.gl.glDisable(
@@ -803,6 +780,15 @@ public class NewGameScreen extends ScreenAdapter {
             titleY,
             titleWidth,
             titleHeight
+        );
+
+        // USERNAME FRAME.
+        game.getBatch().draw(
+            usernameBoxTexture,
+            inputX,
+            inputY,
+            inputWidth,
+            inputHeight
         );
 
         // CHARACTER.
@@ -1122,6 +1108,8 @@ public class NewGameScreen extends ScreenAdapter {
         characterTexture.dispose();
 
         titleTexture.dispose();
+
+        usernameBoxTexture.dispose();
 
         saveButtonTexture.dispose();
 
