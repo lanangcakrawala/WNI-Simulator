@@ -88,7 +88,7 @@ public class GameScreen extends ScreenAdapter implements ScoreObserver {
     private float leaderboardButtonWidth;
     private float leaderboardButtonHeight;
 
-    private boolean showHitboxes = true;
+    private boolean showHitboxes = false;
 
     private boolean disposed;
 
