@@ -11,6 +11,7 @@ import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.audio.Music;
 
 /**
  * MainMenuScreen
@@ -45,6 +46,7 @@ public class MainMenuScreen extends ScreenAdapter {
     private final Texture newGameButtonTexture;
     private final Texture continueButtonTexture;
     private final Texture leaderboardButtonTexture;
+    private Music menuBGM;
 
     // Input handler untuk mouse dan keyboard.
     private InputAdapter inputAdapter;
@@ -169,6 +171,13 @@ public class MainMenuScreen extends ScreenAdapter {
             Gdx.graphics.getWidth(),
             Gdx.graphics.getHeight()
         );
+
+        menuBGM = Gdx.audio.newMusic(
+            Gdx.files.internal("audio/BGM_LayarUtama.mp3")
+        );
+
+        menuBGM.setLooping(true);
+        menuBGM.setVolume(0.35f);
     }
 
     /**
@@ -178,6 +187,9 @@ public class MainMenuScreen extends ScreenAdapter {
      */
     @Override
     public void show() {
+        if (menuBGM != null && !menuBGM.isPlaying()) {
+            menuBGM.play();
+        }
 
         inputAdapter = new InputAdapter() {
 
@@ -581,6 +593,10 @@ public class MainMenuScreen extends ScreenAdapter {
 
             Gdx.input.setInputProcessor(null);
         }
+
+        if (menuBGM != null) {
+            menuBGM.stop();
+        }
     }
 
     /**
@@ -602,6 +618,11 @@ public class MainMenuScreen extends ScreenAdapter {
         newGameButtonTexture.dispose();
 
         continueButtonTexture.dispose();
+
+        if (menuBGM != null) {
+            menuBGM.dispose();
+            menuBGM = null;
+        }
 
         // Membebaskan memori asset Leaderboard.
         leaderboardButtonTexture.dispose();
