@@ -23,9 +23,12 @@ import com.Kelompok4.wni.commands.GameInputHandler;
 
 import com.Kelompok4.wni.managers.LeaderboardClient;
 
+import com.Kelompok4.wni.managers.ScoreObserver;
+import java.text.NumberFormat;
+
 import java.util.Locale;
 
-public class GameScreen extends ScreenAdapter {
+public class GameScreen extends ScreenAdapter implements ScoreObserver {
 
     private static final float PLAYER_DRAW_WIDTH = 150f;
     private static final float PLAYER_DRAW_HEIGHT = 300f;
@@ -35,6 +38,11 @@ public class GameScreen extends ScreenAdapter {
 
     private final LeaderboardClient leaderboardClient;
     private boolean scoreSubmissionAttempted = false;
+
+    // Data HUD yang diperbarui melalui Observer Pattern.
+    private String observedFormattedBalance = "Rp 500.000";
+    private int observedScore = 0;
+    private boolean observedGameOver = false;
 
     private final WNISimulatorGame game;
     private final OrthographicCamera camera;
@@ -94,6 +102,9 @@ public class GameScreen extends ScreenAdapter {
 
         // Membuat GameController.
         controller = new GameController(new ObjectFactory());
+
+        // Mendaftarkan GameScreen sebagai observer.
+        controller.getScoreManager().addObserver(this);
 
         // Mengambil waktu permainan yang pernah disimpan.
         float savedElapsedTime =
@@ -483,7 +494,8 @@ public class GameScreen extends ScreenAdapter {
         float height = Gdx.graphics.getHeight();
 
         // Tampilan Game Over.
-        if (controller.getGameState() == GameState.GAME_OVER) {
+        if (observedGameOver ||
+            controller.getGameState() == GameState.GAME_OVER) {
 
             drawCentered(
                 batch,
@@ -494,7 +506,7 @@ public class GameScreen extends ScreenAdapter {
 
             drawCentered(
                 batch,
-                "Saldo akhir: " + controller.getFormattedBalance(),
+                "Saldo akhir: " + observedFormattedBalance,
                 height * 0.06f,
                 1f
             );
@@ -506,7 +518,7 @@ public class GameScreen extends ScreenAdapter {
             // Informasi saldo.
             drawText(
                 batch,
-                "Saldo: " + controller.getFormattedBalance(),
+                "Saldo: " + observedFormattedBalance,
                 20f,
                 height - 25f,
                 1.15f
@@ -515,7 +527,7 @@ public class GameScreen extends ScreenAdapter {
             // Informasi skor.
             drawText(
                 batch,
-                "Objek tertangkap: " + controller.getScore(),
+                "Objek tertangkap: " + observedScore,
                 20f,
                 height - 55f,
                 1f
@@ -609,6 +621,21 @@ public class GameScreen extends ScreenAdapter {
         font.getData().setScale(1f);
     }
 
+    // Menerima notifikasi perubahan saldo dan skor dari ScoreManager.
+    @Override
+    public void onScoreUpdated(
+        int newBalance,
+        int newScore,
+        boolean isGameOver
+    ) {
+        NumberFormat format =
+            NumberFormat.getInstance(new Locale("id", "ID"));
+
+        observedFormattedBalance = "Rp " + format.format(newBalance);
+        observedScore = newScore;
+        observedGameOver = isGameOver;
+    }
+
     @Override
     public void resize(int width, int height) {
 
@@ -666,6 +693,8 @@ public class GameScreen extends ScreenAdapter {
         if (disposed) {
             return;
         }
+        // Melepaskan observer ketika GameScreen tidak digunakan lagi.
+        controller.getScoreManager().removeObserver(this);
 
         if (backgroundTexture != null) {
             backgroundTexture.dispose();
