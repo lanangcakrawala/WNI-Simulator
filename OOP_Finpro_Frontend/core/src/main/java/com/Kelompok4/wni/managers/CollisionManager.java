@@ -4,7 +4,9 @@ import com.Kelompok4.wni.entities.FallingObject;
 import com.Kelompok4.wni.entities.Player;
 import com.badlogic.gdx.utils.Array;
 
-public class CollisionManager {
+import com.badlogic.gdx.utils.Disposable;
+
+public class CollisionManager implements Disposable {
 
     private CollisionEffectStrategy effectStrategy;
 
@@ -50,6 +52,13 @@ public class CollisionManager {
                 }
                 recycleObject(object, objects, objectsToRecycle, i);
             }
+        }
+    }
+
+    @Override
+    public void dispose() {
+        if (effectStrategy instanceof Disposable) {
+            ((Disposable) effectStrategy).dispose();
         }
     }
 

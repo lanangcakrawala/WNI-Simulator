@@ -786,6 +786,9 @@ public class GameScreen extends ScreenAdapter implements ScoreObserver {
             gameplayBGM.dispose();
         }
 
+        // Membersihkan resource milik GameController.
+        controller.dispose();
+
         disposed = true;
     }
 

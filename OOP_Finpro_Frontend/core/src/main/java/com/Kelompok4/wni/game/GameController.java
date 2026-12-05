@@ -404,4 +404,8 @@ public class GameController {
         // Mengaktifkan kembali permainan
         changeState(new PlayingState());
     }
+    // Membersihkan resource yang digunakan selama gameplay.
+    public void dispose() {
+        collisionManager.dispose();
+    }
 }
