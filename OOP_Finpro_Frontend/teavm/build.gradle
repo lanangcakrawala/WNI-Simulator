@@ -1,0 +1,31 @@
+plugins {
+  id 'com.github.xpenatan.gdx-teavm' version '1.6.2'
+}
+
+eclipse.project.name = appName + '-teavm'
+
+dependencies {
+  implementation project(':core')
+  implementation "com.github.xpenatan.gdx-teavm:backend-web:1.6.2"
+}
+
+gdxTeaVM {
+  assets("${rootProject.projectDir}/assets")
+
+  webDefaults {
+    mainClass.set('com.Kelompok4.wni.teavm.TeaVMLauncher')
+    htmlTitle.set('WNI Simulator')
+  }
+
+  js {
+    obfuscated.set(false)
+    serverPort.set(8090)
+  }
+}
+
+tasks.register('distZip', Zip) {
+  dependsOn 'gdx_teavm_web_js_build'
+  archiveFileName.set("${appName}-html.zip")
+  destinationDirectory.set(layout.buildDirectory.dir('dist'))
+  from(layout.buildDirectory.dir('dist/js/webapp'))
+}
