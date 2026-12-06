@@ -12,7 +12,7 @@ import com.badlogic.gdx.utils.JsonWriter;
 public class LeaderboardClient {
 
     private static final String API_URL =
-        "http://localhost:8081/api/scores";
+        "https://wni-simulator-production-7c889aec.up.railway.app/api/scores";
 
     public interface Callback {
         void onSuccess(Array<ScoreEntry> scores);
