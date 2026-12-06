@@ -25,8 +25,9 @@ public class DefaultCollisionEffectStrategy implements CollisionEffectStrategy, 
         // Memproses skor objek yang tertangkap.
         scoreManager.applyObject(object.getType());
 
-        // Memainkan SFX hanya ketika objek JUDOL tertangkap.
-        if (object.getType() == FallingObject.Type.JUDOL) {
+        // Memainkan SFX hanya ketika objek JUDOL/Tax tertangkap.
+        if (object.getType() == FallingObject.Type.JUDOL ||
+            object.getType() == FallingObject.Type.TAX) {
             judolSFX.play(1.0f);
         }
     }
